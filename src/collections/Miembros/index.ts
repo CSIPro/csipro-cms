@@ -266,20 +266,7 @@ export const Miembros: CollectionConfig = {
         } else {
           doc.proyectos = { docs: [], hasNextPage: false, totalDocs: result.totalDocs };
         }
-        for (const proyecto of doc.proyectos.docs ?? []) {
-          const participant = (proyecto.participantes ?? []).find((p) => p.miembro === doc.id); // Find the participant object for this member
-          if (!participant) continue;
-          const participantRoles = [];
-          for (const role of participant.roles as { id: string; rol: number }[]) {
-            const participantRole = await req.payload.findByID({
-              collection: "project-roles",
-              id: role.rol,
-            });
-            if (!participantRole) continue;
-            participantRoles.push(participantRole.role);
-          }
-          participant.roles = participantRoles; // Replace role IDs with role names
-        }
+
         const eventosCollection = req.payload.collections["eventos"];
         if (!eventosCollection) return doc;
         const eventosResult = await req.payload.count({
