@@ -248,6 +248,10 @@ export const Eventos: CollectionConfig = {
           name: "link",
           label: "Link",
           type: "text",
+          admin: {
+            description:
+              "Link opcional relacionado al requisito. Puede ser un link de descarga o a una página de documentación.",
+          },
           required: false,
           validate: (value: string | null | undefined) => {
             if (value) {
