@@ -239,15 +239,28 @@ export const Eventos: CollectionConfig = {
       type: "array",
       fields: [
         {
-          name: "nombre_requisito",
-          label: "Nombre del requisito",
-          type: "richText",
+          name: "text",
+          label: "Requisito",
+          type: "text",
           required: true,
         },
         {
-          name: "detalles",
-          label: "Detalles",
-          type: "richText",
+          name: "link",
+          label: "Link",
+          type: "text",
+          required: false,
+          validate: (value: string | null | undefined) => {
+            if (value) {
+              try {
+                new URL(value);
+                return true;
+              } catch {
+                return "Por favor ingresa una URL válida.";
+              }
+            }
+
+            return true;
+          },
         },
       ],
     },

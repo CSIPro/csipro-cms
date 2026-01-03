@@ -323,36 +323,8 @@ export interface Evento {
     | null;
   requisitos?:
     | {
-        nombre_requisito: {
-          root: {
-            type: string;
-            children: {
-              type: any;
-              version: number;
-              [k: string]: unknown;
-            }[];
-            direction: ('ltr' | 'rtl') | null;
-            format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-            indent: number;
-            version: number;
-          };
-          [k: string]: unknown;
-        };
-        detalles?: {
-          root: {
-            type: string;
-            children: {
-              type: any;
-              version: number;
-              [k: string]: unknown;
-            }[];
-            direction: ('ltr' | 'rtl') | null;
-            format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-            indent: number;
-            version: number;
-          };
-          [k: string]: unknown;
-        } | null;
+        text: string;
+        link?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -846,8 +818,8 @@ export interface EventosSelect<T extends boolean = true> {
   requisitos?:
     | T
     | {
-        nombre_requisito?: T;
-        detalles?: T;
+        text?: T;
+        link?: T;
         id?: T;
       };
   publicaciones?:
