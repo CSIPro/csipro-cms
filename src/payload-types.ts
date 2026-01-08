@@ -424,6 +424,7 @@ export interface Proyecto {
   links?:
     | {
         type: 'demo' | 'website' | 'application' | 'docs' | 'repository' | 'other';
+        label: string;
         url: string;
         id?: string | null;
       }[]
@@ -832,6 +833,7 @@ export interface ProyectosSelect<T extends boolean = true> {
     | T
     | {
         type?: T;
+        label?: T;
         url?: T;
         id?: T;
       };

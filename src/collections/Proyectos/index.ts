@@ -204,6 +204,12 @@ export const Proyectos: CollectionConfig = {
           required: true,
         },
         {
+          name: "label",
+          label: "Texto del link",
+          type: "text",
+          required: true,
+        },
+        {
           name: "url",
           label: "URL",
           type: "text",
