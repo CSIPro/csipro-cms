@@ -67,17 +67,17 @@ export interface Config {
   };
   blocks: {};
   collections: {
-    users: User;
-    media: Media;
-    cargos: Cargo;
-    eventos: Evento;
     miembros: Miembro;
+    eventos: Evento;
     proyectos: Proyecto;
     'project-roles': ProjectRole;
     redes_sociales: RedesSociale;
     tecnologias: Tecnologia;
     carreras: Carrera;
+    cargos: Cargo;
+    media: Media;
     resumes: Resume;
+    users: User;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -93,17 +93,17 @@ export interface Config {
     };
   };
   collectionsSelect: {
-    users: UsersSelect<false> | UsersSelect<true>;
-    media: MediaSelect<false> | MediaSelect<true>;
-    cargos: CargosSelect<false> | CargosSelect<true>;
-    eventos: EventosSelect<false> | EventosSelect<true>;
     miembros: MiembrosSelect<false> | MiembrosSelect<true>;
+    eventos: EventosSelect<false> | EventosSelect<true>;
     proyectos: ProyectosSelect<false> | ProyectosSelect<true>;
     'project-roles': ProjectRolesSelect<false> | ProjectRolesSelect<true>;
     redes_sociales: RedesSocialesSelect<false> | RedesSocialesSelect<true>;
     tecnologias: TecnologiasSelect<false> | TecnologiasSelect<true>;
     carreras: CarrerasSelect<false> | CarrerasSelect<true>;
+    cargos: CargosSelect<false> | CargosSelect<true>;
+    media: MediaSelect<false> | MediaSelect<true>;
     resumes: ResumesSelect<false> | ResumesSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -141,203 +141,6 @@ export interface UserAuthOperations {
     email: string;
     password: string;
   };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
- */
-export interface User {
-  id: number;
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: number;
-  alt: string;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-  sizes?: {
-    thumbnail?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    small?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    medium?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    large?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    hero?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-  };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "cargos".
- */
-export interface Cargo {
-  id: number;
-  nombre: string;
-  descripcion: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  };
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "eventos".
- */
-export interface Evento {
-  id: number;
-  tipo?: string | null;
-  titulo: string;
-  /**
-   * El slug es una versión amigable del nombre, generalmente en minúsculas y sin espacios. Se utiliza en las URLs para identificar de manera única a un evento. Ejemplo: csipro-kickoff-2024
-   */
-  slug: string;
-  enable_multi_dates?: boolean | null;
-  /**
-   * Fecha en que sucede el evento.
-   */
-  fecha_unica?: string | null;
-  /**
-   * Fecha en que inicia el evento. Deberá de ser la misma que la primera fecha de la lista de fechas y horas.
-   */
-  fecha_inicio: string;
-  /**
-   * Lista de fechas y horas en las que se llevará a cabo el evento. Instroducir una unica fecha si el evento no durá más de un día.
-   */
-  fechas_horas?:
-    | {
-        fecha_hora?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Ultima fecha de un evento que dura varios días. Deberá de ser la misma que la ultima fecha de la lista de fechas y horas. Si el evento dura un solo día, deberá de ser la misma que la fecha de inicio.
-   */
-  fecha_fin: string;
-  lugar: string;
-  duracion: number;
-  participantes: (number | Miembro)[];
-  cupos: number;
-  imagen_principal: number | Media;
-  imagenes_secundarias?:
-    | {
-        imagen?: (number | null) | Media;
-        id?: string | null;
-      }[]
-    | null;
-  descripcion?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  asistentes?:
-    | {
-        nombre: string;
-        apellido: string;
-        email: string;
-        expediente?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  requisitos?:
-    | {
-        text: string;
-        link?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  publicaciones?:
-    | {
-        titulo_publicacion: string;
-        red_social: number | RedesSociale;
-        link: string;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -456,6 +259,92 @@ export interface RedesSociale {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  alt: string;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    thumbnail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    small?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    medium?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    large?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    hero?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cargos".
+ */
+export interface Cargo {
+  id: number;
+  nombre: string;
+  descripcion: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "carreras".
  */
 export interface Carrera {
@@ -513,6 +402,7 @@ export interface Proyecto {
     [k: string]: unknown;
   } | null;
   subtitulo: string;
+  logo?: (number | null) | Media;
   imagen_principal: number | Media;
   imagenes_secundarias?:
     | {
@@ -531,6 +421,13 @@ export interface Proyecto {
   estado: 'Activo' | 'Inactivo' | 'Finalizado';
   url?: string | null;
   github_url?: string | null;
+  links?:
+    | {
+        type: 'demo' | 'website' | 'application' | 'docs' | 'repository' | 'other';
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -564,6 +461,120 @@ export interface Tecnologia {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "eventos".
+ */
+export interface Evento {
+  id: number;
+  tipo?: string | null;
+  titulo: string;
+  /**
+   * El slug es una versión amigable del nombre, generalmente en minúsculas y sin espacios. Se utiliza en las URLs para identificar de manera única a un evento. Ejemplo: csipro-kickoff-2024
+   */
+  slug: string;
+  enable_multi_dates?: boolean | null;
+  /**
+   * Fecha en que sucede el evento.
+   */
+  fecha_unica?: string | null;
+  /**
+   * Fecha en que inicia el evento. Deberá de ser la misma que la primera fecha de la lista de fechas y horas.
+   */
+  fecha_inicio: string;
+  /**
+   * Lista de fechas y horas en las que se llevará a cabo el evento. Instroducir una unica fecha si el evento no durá más de un día.
+   */
+  fechas_horas?:
+    | {
+        fecha_hora?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Ultima fecha de un evento que dura varios días. Deberá de ser la misma que la ultima fecha de la lista de fechas y horas. Si el evento dura un solo día, deberá de ser la misma que la fecha de inicio.
+   */
+  fecha_fin: string;
+  lugar: string;
+  duracion: number;
+  participantes: (number | Miembro)[];
+  cupos: number;
+  imagen_principal: number | Media;
+  imagenes_secundarias?:
+    | {
+        imagen?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  descripcion?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  asistentes?:
+    | {
+        nombre: string;
+        apellido: string;
+        email: string;
+        expediente?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  requisitos?:
+    | {
+        text: string;
+        /**
+         * Link opcional relacionado al requisito. Puede ser un link de descarga o a una página de documentación.
+         */
+        link?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  publicaciones?:
+    | {
+        titulo_publicacion: string;
+        red_social: number | RedesSociale;
+        link: string;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -587,24 +598,12 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
-        relationTo: 'users';
-        value: number | User;
-      } | null)
-    | ({
-        relationTo: 'media';
-        value: number | Media;
-      } | null)
-    | ({
-        relationTo: 'cargos';
-        value: number | Cargo;
+        relationTo: 'miembros';
+        value: number | Miembro;
       } | null)
     | ({
         relationTo: 'eventos';
         value: number | Evento;
-      } | null)
-    | ({
-        relationTo: 'miembros';
-        value: number | Miembro;
       } | null)
     | ({
         relationTo: 'proyectos';
@@ -627,8 +626,20 @@ export interface PayloadLockedDocument {
         value: number | Carrera;
       } | null)
     | ({
+        relationTo: 'cargos';
+        value: number | Cargo;
+      } | null)
+    | ({
+        relationTo: 'media';
+        value: number | Media;
+      } | null)
+    | ({
         relationTo: 'resumes';
         value: number | Resume;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -674,25 +685,212 @@ export interface PayloadMigration {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users_select".
+ * via the `definition` "miembros_select".
  */
-export interface UsersSelect<T extends boolean = true> {
-  updatedAt?: T;
-  createdAt?: T;
+export interface MiembrosSelect<T extends boolean = true> {
+  nombres?: T;
+  apellidos?: T;
+  short_name?: T;
+  subtitle?: T;
+  fecha_nacimiento?: T;
   email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
-  sessions?:
+  portfolio?: T;
+  resume?: T;
+  slug?: T;
+  sobre_mi?: T;
+  estado?: T;
+  redes?:
     | T
     | {
+        red?: T;
+        link?: T;
         id?: T;
-        createdAt?: T;
-        expiresAt?: T;
       };
+  fecha_entrada?: T;
+  fecha_salida?: T;
+  foto?: T;
+  'fotos-secundarias'?:
+    | T
+    | {
+        imagen?: T;
+        id?: T;
+      };
+  cargo?: T;
+  carrera?: T;
+  proyectos?: T;
+  eventos?: T;
+  tecnologias?: T;
+  intereses?:
+    | T
+    | {
+        interes?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "eventos_select".
+ */
+export interface EventosSelect<T extends boolean = true> {
+  tipo?: T;
+  titulo?: T;
+  slug?: T;
+  enable_multi_dates?: T;
+  fecha_unica?: T;
+  fecha_inicio?: T;
+  fechas_horas?:
+    | T
+    | {
+        fecha_hora?: T;
+        id?: T;
+      };
+  fecha_fin?: T;
+  lugar?: T;
+  duracion?: T;
+  participantes?: T;
+  cupos?: T;
+  imagen_principal?: T;
+  imagenes_secundarias?:
+    | T
+    | {
+        imagen?: T;
+        id?: T;
+      };
+  descripcion?: T;
+  asistentes?:
+    | T
+    | {
+        nombre?: T;
+        apellido?: T;
+        email?: T;
+        expediente?: T;
+        id?: T;
+      };
+  requisitos?:
+    | T
+    | {
+        text?: T;
+        link?: T;
+        id?: T;
+      };
+  publicaciones?:
+    | T
+    | {
+        titulo_publicacion?: T;
+        red_social?: T;
+        link?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "proyectos_select".
+ */
+export interface ProyectosSelect<T extends boolean = true> {
+  nombre?: T;
+  participantes?:
+    | T
+    | {
+        miembro?: T;
+        roles?:
+          | T
+          | {
+              rol?: T;
+              id?: T;
+            };
+        descripcion?: T;
+        id?: T;
+      };
+  tipo_sistema?: T;
+  slug?: T;
+  descripcion?: T;
+  subtitulo?: T;
+  logo?: T;
+  imagen_principal?: T;
+  imagenes_secundarias?:
+    | T
+    | {
+        imagen?: T;
+        id?: T;
+      };
+  tecnologias?:
+    | T
+    | {
+        tecnologia?: T;
+        id?: T;
+      };
+  fecha_inicio?: T;
+  fecha_termino?: T;
+  estado?: T;
+  url?: T;
+  github_url?: T;
+  links?:
+    | T
+    | {
+        type?: T;
+        url?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "project-roles_select".
+ */
+export interface ProjectRolesSelect<T extends boolean = true> {
+  role?: T;
+  description?: T;
+  projects?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "redes_sociales_select".
+ */
+export interface RedesSocialesSelect<T extends boolean = true> {
+  nombre?: T;
+  logo?: T;
+  logo_monocromatico?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tecnologias_select".
+ */
+export interface TecnologiasSelect<T extends boolean = true> {
+  nombre?: T;
+  logo?: T;
+  logo_monocromatico?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "carreras_select".
+ */
+export interface CarrerasSelect<T extends boolean = true> {
+  nombre?: T;
+  codigo?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cargos_select".
+ */
+export interface CargosSelect<T extends boolean = true> {
+  nombre?: T;
+  descripcion?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -768,207 +966,6 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "cargos_select".
- */
-export interface CargosSelect<T extends boolean = true> {
-  nombre?: T;
-  descripcion?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "eventos_select".
- */
-export interface EventosSelect<T extends boolean = true> {
-  tipo?: T;
-  titulo?: T;
-  slug?: T;
-  enable_multi_dates?: T;
-  fecha_unica?: T;
-  fecha_inicio?: T;
-  fechas_horas?:
-    | T
-    | {
-        fecha_hora?: T;
-        id?: T;
-      };
-  fecha_fin?: T;
-  lugar?: T;
-  duracion?: T;
-  participantes?: T;
-  cupos?: T;
-  imagen_principal?: T;
-  imagenes_secundarias?:
-    | T
-    | {
-        imagen?: T;
-        id?: T;
-      };
-  descripcion?: T;
-  asistentes?:
-    | T
-    | {
-        nombre?: T;
-        apellido?: T;
-        email?: T;
-        expediente?: T;
-        id?: T;
-      };
-  requisitos?:
-    | T
-    | {
-        text?: T;
-        link?: T;
-        id?: T;
-      };
-  publicaciones?:
-    | T
-    | {
-        titulo_publicacion?: T;
-        red_social?: T;
-        link?: T;
-        id?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "miembros_select".
- */
-export interface MiembrosSelect<T extends boolean = true> {
-  nombres?: T;
-  apellidos?: T;
-  short_name?: T;
-  subtitle?: T;
-  fecha_nacimiento?: T;
-  email?: T;
-  portfolio?: T;
-  resume?: T;
-  slug?: T;
-  sobre_mi?: T;
-  estado?: T;
-  redes?:
-    | T
-    | {
-        red?: T;
-        link?: T;
-        id?: T;
-      };
-  fecha_entrada?: T;
-  fecha_salida?: T;
-  foto?: T;
-  'fotos-secundarias'?:
-    | T
-    | {
-        imagen?: T;
-        id?: T;
-      };
-  cargo?: T;
-  carrera?: T;
-  proyectos?: T;
-  eventos?: T;
-  tecnologias?: T;
-  intereses?:
-    | T
-    | {
-        interes?: T;
-        id?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "proyectos_select".
- */
-export interface ProyectosSelect<T extends boolean = true> {
-  nombre?: T;
-  participantes?:
-    | T
-    | {
-        miembro?: T;
-        roles?:
-          | T
-          | {
-              rol?: T;
-              id?: T;
-            };
-        descripcion?: T;
-        id?: T;
-      };
-  tipo_sistema?: T;
-  slug?: T;
-  descripcion?: T;
-  subtitulo?: T;
-  imagen_principal?: T;
-  imagenes_secundarias?:
-    | T
-    | {
-        imagen?: T;
-        id?: T;
-      };
-  tecnologias?:
-    | T
-    | {
-        tecnologia?: T;
-        id?: T;
-      };
-  fecha_inicio?: T;
-  fecha_termino?: T;
-  estado?: T;
-  url?: T;
-  github_url?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "project-roles_select".
- */
-export interface ProjectRolesSelect<T extends boolean = true> {
-  role?: T;
-  description?: T;
-  projects?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "redes_sociales_select".
- */
-export interface RedesSocialesSelect<T extends boolean = true> {
-  nombre?: T;
-  logo?: T;
-  logo_monocromatico?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "tecnologias_select".
- */
-export interface TecnologiasSelect<T extends boolean = true> {
-  nombre?: T;
-  logo?: T;
-  logo_monocromatico?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "carreras_select".
- */
-export interface CarrerasSelect<T extends boolean = true> {
-  nombre?: T;
-  codigo?: T;
-  slug?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "resumes_select".
  */
 export interface ResumesSelect<T extends boolean = true> {
@@ -984,6 +981,28 @@ export interface ResumesSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users_select".
+ */
+export interface UsersSelect<T extends boolean = true> {
+  updatedAt?: T;
+  createdAt?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
