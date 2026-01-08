@@ -9,6 +9,7 @@ import * as migration_20251225_230916_member_resume from './20251225_230916_memb
 import * as migration_20251227_204700 from './20251227_204700';
 import * as migration_20260101_213958_media_processing from './20260101_213958_media_processing';
 import * as migration_20260103_054313_event_requirements from './20260103_054313_event_requirements';
+import * as migration_20260108_074538_project_links from './20260108_074538_project_links';
 
 export const migrations = [
   {
@@ -64,6 +65,11 @@ export const migrations = [
   {
     up: migration_20260103_054313_event_requirements.up,
     down: migration_20260103_054313_event_requirements.down,
-    name: '20260103_054313_event_requirements'
+    name: '20260103_054313_event_requirements',
+  },
+  {
+    up: migration_20260108_074538_project_links.up,
+    down: migration_20260108_074538_project_links.down,
+    name: '20260108_074538_project_links'
   },
 ];
