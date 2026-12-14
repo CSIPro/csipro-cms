@@ -1,4 +1,10 @@
-import { CollectionAfterChangeHook, CollectionSlug, GlobalAfterChangeHook, GlobalSlug } from "payload";
+import {
+  CollectionAfterChangeHook,
+  CollectionAfterDeleteHook,
+  CollectionSlug,
+  GlobalAfterChangeHook,
+  GlobalSlug,
+} from "payload";
 
 const REVALIDATION_TOKEN = process.env.REVALIDATION_TOKEN || "";
 const REVALIDATION_ENDPOINT = process.env.REVALIDATION_ENDPOINT || "";
@@ -97,6 +103,28 @@ export const revalidateFrontendCache: CollectionAfterChangeHook = async ({
   await triggerRevalidation(pathsToRevalidate, req);
 };
 
+// Deleting a document doesn't run afterChange, so the pages that listed it
+// would keep it until their cache expires. Same paths as a change.
+export const revalidateFrontendCacheOnDelete: CollectionAfterDeleteHook = async ({
+  collection,
+  doc,
+  req,
+}) => {
+  const collectionPaths = frontendPaths[collection.slug];
+  if (!collectionPaths) return;
+
+  const itemSlug = doc?.slug;
+  await triggerRevalidation(
+    [
+      collectionPaths.mainPath,
+      ...(itemSlug ? [`${collectionPaths.itemPath}/${itemSlug}`] : []),
+      ...(collectionPaths.revalidateIndex ? ["/"] : []),
+      ...(collection.slug === "miembros" ? ["/creative-team"] : []),
+    ],
+    req,
+  );
+};
+
 export const revalidateMediaRelationsCache: CollectionAfterChangeHook = async ({ doc, req }) => {
   const mediaId = (doc as any)?.id;
   if (!mediaId) return;
@@ -115,6 +143,8 @@ export const revalidateMediaRelationsCache: CollectionAfterChangeHook = async ({
 
   if (miembrosResult.docs.length > 0) {
     paths.add("/nosotros");
+    // A card on the creative team page can use the member's profile photo.
+    paths.add("/creative-team");
     for (const miembro of miembrosResult.docs) {
       paths.add(`/miembros/${miembro.slug}`);
     }

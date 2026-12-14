@@ -1,4 +1,7 @@
-import { revalidateFrontendCache } from "@/hooks/cache-revalidation";
+import {
+  revalidateFrontendCache,
+  revalidateFrontendCacheOnDelete,
+} from "@/hooks/cache-revalidation";
 import { CollectionConfig } from "payload";
 
 const fecha_minima = new Date(2014, 0, 1);
@@ -20,6 +23,7 @@ export const Hitos: CollectionConfig = {
   },
   hooks: {
     afterChange: [revalidateFrontendCache],
+    afterDelete: [revalidateFrontendCacheOnDelete],
   },
   // Anyone can read them; only people signed in to the panel can change them.
   access: {
