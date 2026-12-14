@@ -13,6 +13,8 @@ const frontendPaths: Partial<Record<CollectionSlug, Path>> = {
   miembros: { mainPath: "/nosotros", itemPath: "/miembros", revalidateIndex: true },
   eventos: { mainPath: "/eventos", itemPath: "/eventos", revalidateIndex: true },
   proyectos: { mainPath: "/proyectos", itemPath: "/proyectos", revalidateIndex: true },
+  // Hitos have no page of their own: they show in the /nosotros timeline.
+  hitos: { mainPath: "/nosotros", itemPath: "/nosotros" },
 };
 
 async function triggerRevalidation(pathsToRevalidate: string[], req: any) {
@@ -65,7 +67,7 @@ export const revalidateFrontendCache: CollectionAfterChangeHook = async ({
   }
 
   const itemSlug = data?.slug;
-  if (!itemSlug) {
+  if (!itemSlug && collection.slug !== "hitos") {
     req.payload.logger.warn(`No item ID found in data for collection '${collection.slug}'..`);
   }
 
@@ -132,6 +134,17 @@ export const revalidateMediaRelationsCache: CollectionAfterChangeHook = async ({
     },
     limit: 1000,
   });
+
+  // Hitos: imagen, shown in the /nosotros timeline.
+  const hitosResult = await req.payload.find({
+    collection: "hitos",
+    where: { imagen: { equals: mediaId } },
+    limit: 1,
+  });
+
+  if (hitosResult.docs.length > 0) {
+    paths.add("/nosotros");
+  }
 
   if (proyectosResult.docs.length > 0) {
     paths.add("/proyectos");

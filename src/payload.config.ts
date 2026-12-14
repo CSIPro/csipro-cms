@@ -15,6 +15,7 @@ import { Eventos } from "./collections/Eventos";
 import { ProjectRoles } from "./collections/ProjectRoles";
 import { Carreras } from "./collections/Carreras";
 import { Resumes } from "./collections/Resumes";
+import { Hitos } from "./collections/Hitos";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -46,6 +47,7 @@ export default buildConfig({
     Tecnologias,
     Carreras,
     Resumes,
+    Hitos,
   ],
   cors: [
     "http://localhost:3000",

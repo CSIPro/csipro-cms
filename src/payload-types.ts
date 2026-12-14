@@ -78,6 +78,7 @@ export interface Config {
     tecnologias: Tecnologia;
     carreras: Carrera;
     resumes: Resume;
+    hitos: Hito;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -104,6 +105,7 @@ export interface Config {
     tecnologias: TecnologiasSelect<false> | TecnologiasSelect<true>;
     carreras: CarrerasSelect<false> | CarrerasSelect<true>;
     resumes: ResumesSelect<false> | ResumesSelect<true>;
+    hitos: HitosSelect<false> | HitosSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -591,6 +593,45 @@ export interface Tecnologia {
   createdAt: string;
 }
 /**
+ * Momentos de la historia de CSI PRO que aparecen en la línea del tiempo de la página Nosotros. Los proyectos y eventos se agregan solos; aquí van los demás.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "hitos".
+ */
+export interface Hito {
+  id: number;
+  /**
+   * Ejemplo: Nace CSI PRO
+   */
+  titulo: string;
+  /**
+   * Define el color y el icono del hito en la línea del tiempo.
+   */
+  tipo: 'fundacion' | 'generacion' | 'logro';
+  /**
+   * Dónde aparece el hito en la línea del tiempo.
+   */
+  fecha: string;
+  /**
+   * Muestra «2017» en lugar de «ene 2017», para cuando no se sabe el mes.
+   */
+  solo_anio?: boolean | null;
+  /**
+   * Una o dos líneas.
+   */
+  descripcion: string;
+  /**
+   * Opcional. Una foto (no un logo); se recorta dejando arriba las caras.
+   */
+  imagen?: (number | null) | Media;
+  /**
+   * Opcional. Página que abre la tarjeta, por ejemplo /miembros o https://…
+   */
+  enlace?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -657,6 +698,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'resumes';
         value: number | Resume;
+      } | null)
+    | ({
+        relationTo: 'hitos';
+        value: number | Hito;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1012,6 +1057,21 @@ export interface ResumesSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "hitos_select".
+ */
+export interface HitosSelect<T extends boolean = true> {
+  titulo?: T;
+  tipo?: T;
+  fecha?: T;
+  solo_anio?: T;
+  descripcion?: T;
+  imagen?: T;
+  enlace?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
