@@ -16,6 +16,7 @@ import { ProjectRoles } from "./collections/ProjectRoles";
 import { Carreras } from "./collections/Carreras";
 import { Resumes } from "./collections/Resumes";
 import { Hitos } from "./collections/Hitos";
+import { EquipoCreativo } from "./globals/EquipoCreativo";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -49,6 +50,7 @@ export default buildConfig({
     Resumes,
     Hitos,
   ],
+  globals: [EquipoCreativo],
   cors: [
     "http://localhost:3000",
     "https://csipro.isi.unison.mx",

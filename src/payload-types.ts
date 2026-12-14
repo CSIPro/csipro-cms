@@ -115,8 +115,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'equipo-creativo': EquipoCreativo;
+  };
+  globalsSelect: {
+    'equipo-creativo': EquipoCreativoSelect<false> | EquipoCreativoSelect<true>;
+  };
   locale: null;
   user: User & {
     collection: 'users';
@@ -1112,6 +1116,100 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * Contenido de la página Equipo Creativo del sitio.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "equipo-creativo".
+ */
+export interface EquipoCreativo {
+  id: number;
+  /**
+   * Las fotos en arco debajo del título, de izquierda a derecha. La del centro empieza al frente. Se recortan en cuadrado.
+   */
+  fotos?:
+    | {
+        imagen: number | Media;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Las tarjetas del equipo, en el orden en que aparecen.
+   */
+  integrantes?:
+    | {
+        /**
+         * La tarjeta usa su nombre y abre su perfil.
+         */
+        miembro: number | Miembro;
+        /**
+         * Ejemplo: Presidencia 2023–2025
+         */
+        puesto: string;
+        /**
+         * Lo que hizo en el sitio. Ejemplo: Diseño UX/UI, Full Stack
+         */
+        especialidades?: string[] | null;
+        /**
+         * Opcional. Mejor un recorte con fondo transparente (PNG), vertical. Si la dejas vacía, usa la foto de su perfil.
+         */
+        foto?: (number | null) | Media;
+        color?: ('default' | 'pink' | 'orange' | 'cyan' | 'lightPurple' | 'red' | 'green') | null;
+        /**
+         * Opcional. Para que todas las caras queden del mismo tamaño y altura.
+         */
+        encuadre?: {
+          /**
+           * 1 = sin zoom
+           */
+          zoom?: number | null;
+          /**
+           * Negativo = a la izquierda
+           */
+          x?: number | null;
+          /**
+           * Negativo = hacia arriba
+           */
+          y?: number | null;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "equipo-creativo_select".
+ */
+export interface EquipoCreativoSelect<T extends boolean = true> {
+  fotos?:
+    | T
+    | {
+        imagen?: T;
+        id?: T;
+      };
+  integrantes?:
+    | T
+    | {
+        miembro?: T;
+        puesto?: T;
+        especialidades?: T;
+        foto?: T;
+        color?: T;
+        encuadre?:
+          | T
+          | {
+              zoom?: T;
+              x?: T;
+              y?: T;
+            };
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

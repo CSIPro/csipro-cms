@@ -1,4 +1,4 @@
-import { CollectionAfterChangeHook, CollectionSlug } from "payload";
+import { CollectionAfterChangeHook, CollectionSlug, GlobalAfterChangeHook, GlobalSlug } from "payload";
 
 const REVALIDATION_TOKEN = process.env.REVALIDATION_TOKEN || "";
 const REVALIDATION_ENDPOINT = process.env.REVALIDATION_ENDPOINT || "";
@@ -52,6 +52,21 @@ async function triggerRevalidation(pathsToRevalidate: string[], req: any) {
   }
 }
 
+// Globals are single pages on the site, so each maps to one path.
+const globalPaths: Partial<Record<GlobalSlug, string>> = {
+  "equipo-creativo": "/creative-team",
+};
+
+export const revalidateFrontendGlobal: GlobalAfterChangeHook = async ({ global, req }) => {
+  const path = globalPaths[global.slug as GlobalSlug];
+  if (!path) {
+    req.payload.logger.info(`No frontend path mapped for global '${global.slug}'. Skipping cache revalidation.`);
+    return;
+  }
+
+  await triggerRevalidation([path], req);
+};
+
 export const revalidateFrontendCache: CollectionAfterChangeHook = async ({
   collection,
   data,
@@ -75,6 +90,8 @@ export const revalidateFrontendCache: CollectionAfterChangeHook = async ({
     collectionPaths.mainPath,
     ...(itemSlug ? [`${collectionPaths.itemPath}/${itemSlug}`] : []),
     ...(collectionPaths.revalidateIndex ? ["/"] : []),
+    // A member's name, slug or photo can show on the creative team page.
+    ...(collection.slug === "miembros" ? ["/creative-team"] : []),
   ];
 
   await triggerRevalidation(pathsToRevalidate, req);
@@ -144,6 +161,17 @@ export const revalidateMediaRelationsCache: CollectionAfterChangeHook = async ({
 
   if (hitosResult.docs.length > 0) {
     paths.add("/nosotros");
+  }
+
+  // Equipo creativo: carousel photos and each member's photo.
+  const equipo = await req.payload.findGlobal({ slug: "equipo-creativo", depth: 0 });
+  const usesMedia = (value: unknown) =>
+    value === mediaId || (typeof value === "object" && (value as any)?.id === mediaId);
+  if (
+    equipo.fotos?.some((foto) => usesMedia(foto.imagen)) ||
+    equipo.integrantes?.some((integrante) => usesMedia(integrante.foto))
+  ) {
+    paths.add("/creative-team");
   }
 
   if (proyectosResult.docs.length > 0) {
