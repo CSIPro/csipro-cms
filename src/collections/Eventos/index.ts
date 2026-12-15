@@ -31,12 +31,20 @@ export const Eventos: CollectionConfig = {
       name: "tipo",
       label: "Tipo",
       type: "text",
+      maxLength: 40,
+      admin: {
+        description: "Máximo 40 caracteres. Se muestra en una etiqueta pequeña de la tarjeta.",
+      },
     },
     {
       name: "titulo",
       label: "Título",
       type: "text",
+      maxLength: 150,
       required: true,
+      admin: {
+        description: "Máximo 150 caracteres.",
+      },
     },
     {
       name: "slug",
@@ -154,7 +162,11 @@ export const Eventos: CollectionConfig = {
       name: "lugar",
       label: "Lugar",
       type: "text",
+      maxLength: 150,
       required: true,
+      admin: {
+        description: "Máximo 150 caracteres.",
+      },
     },
     {
       name: "duracion",

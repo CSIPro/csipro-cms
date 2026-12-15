@@ -23,7 +23,11 @@ export const Proyectos: CollectionConfig = {
       name: "nombre",
       label: "Nombre",
       type: "text",
+      maxLength: 120,
       required: true,
+      admin: {
+        description: "Máximo 120 caracteres.",
+      },
     },
     {
       name: "participantes",

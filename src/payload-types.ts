@@ -264,7 +264,13 @@ export interface Cargo {
  */
 export interface Evento {
   id: number;
+  /**
+   * Máximo 40 caracteres. Se muestra en una etiqueta pequeña de la tarjeta.
+   */
   tipo?: string | null;
+  /**
+   * Máximo 150 caracteres.
+   */
   titulo: string;
   /**
    * El slug es una versión amigable del nombre, generalmente en minúsculas y sin espacios. Se utiliza en las URLs para identificar de manera única a un evento. Ejemplo: csipro-kickoff-2024
@@ -292,6 +298,9 @@ export interface Evento {
    * Ultima fecha de un evento que dura varios días. Deberá de ser la misma que la ultima fecha de la lista de fechas y horas. Si el evento dura un solo día, deberá de ser la misma que la fecha de inicio.
    */
   fecha_fin: string;
+  /**
+   * Máximo 150 caracteres.
+   */
   lugar: string;
   duracion: number;
   participantes: (number | Miembro)[];
@@ -512,6 +521,9 @@ export interface Carrera {
  */
 export interface Proyecto {
   id: number;
+  /**
+   * Máximo 120 caracteres.
+   */
   nombre: string;
   participantes?:
     | {
