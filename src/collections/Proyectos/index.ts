@@ -32,6 +32,10 @@ export const Proyectos: CollectionConfig = {
     {
       name: "participantes",
       label: "Participantes",
+      labels: {
+        singular: "Participante",
+        plural: "Participantes",
+      },
       type: "array",
       fields: [
         {
@@ -44,6 +48,10 @@ export const Proyectos: CollectionConfig = {
         {
           name: "roles",
           label: "Roles",
+          labels: {
+            singular: "Rol",
+            plural: "Roles",
+          },
           type: "array",
           fields: [
             {
@@ -106,15 +114,25 @@ export const Proyectos: CollectionConfig = {
       required: true,
     },
     {
+      name: "logo",
+      label: "Logo",
+      type: "upload",
+      relationTo: "media",
+    },
+    {
       name: "imagen_principal",
-      label: "Imagen Principal",
+      label: "Imagen principal",
       type: "upload",
       relationTo: "media",
       required: true,
     },
     {
       name: "imagenes_secundarias",
-      label: "Imagenes Secundarias",
+      label: "Imágenes secundarias",
+      labels: {
+        singular: "Imagen secundaria",
+        plural: "Imágenes secundarias",
+      },
       type: "array",
       fields: [
         {
@@ -127,12 +145,16 @@ export const Proyectos: CollectionConfig = {
     },
     {
       name: "tecnologias",
-      label: "Tecnologias",
+      label: "Tecnologías",
+      labels: {
+        singular: "Tecnología",
+        plural: "Tecnologías",
+      },
       type: "array",
       fields: [
         {
           name: "tecnologia",
-          label: "Nombre de la tecnologia",
+          label: "Nombre de la tecnología",
           relationTo: "tecnologias",
           type: "relationship",
         },
@@ -146,7 +168,7 @@ export const Proyectos: CollectionConfig = {
     },
     {
       name: "fecha_termino",
-      label: "Fecha de termino del proyecto",
+      label: "Fecha de finalización del proyecto",
       type: "date",
     },
     {
@@ -165,6 +187,52 @@ export const Proyectos: CollectionConfig = {
       name: "github_url",
       label: "GitHub URL",
       type: "text",
+    },
+    {
+      name: "links",
+      label: "Links",
+      type: "array",
+      fields: [
+        {
+          name: "type",
+          label: "Tipo de link",
+          type: "select",
+          options: [
+            { label: "Demo", value: "demo" },
+            { label: "Sitio web", value: "website" },
+            { label: "Aplicación", value: "application" },
+            { label: "Documentación", value: "docs" },
+            { label: "Repositorio", value: "repository" },
+            { label: "Otro", value: "other" },
+          ],
+          required: true,
+        },
+        {
+          name: "label",
+          label: "Texto del link",
+          type: "text",
+          required: true,
+        },
+        {
+          name: "url",
+          label: "URL",
+          type: "text",
+          required: true,
+          validate: (value: string | null | undefined) => {
+            if (!value) {
+              return "La URL es obligatoria.";
+            }
+
+            try {
+              new URL(value);
+            } catch {
+              return "La URL no es válida.";
+            }
+
+            return true;
+          },
+        },
+      ],
     },
   ],
   hooks: {
