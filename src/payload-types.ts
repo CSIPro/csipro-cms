@@ -78,6 +78,7 @@ export interface Config {
     media: Media;
     resumes: Resume;
     users: User;
+    hitos: Hito;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -104,6 +105,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     resumes: ResumesSelect<false> | ResumesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    hitos: HitosSelect<false> | HitosSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -113,8 +115,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'equipo-creativo': EquipoCreativo;
+  };
+  globalsSelect: {
+    'equipo-creativo': EquipoCreativoSelect<false> | EquipoCreativoSelect<true>;
+  };
   locale: null;
   user: User & {
     collection: 'users';
@@ -367,6 +373,9 @@ export interface Carrera {
  */
 export interface Proyecto {
   id: number;
+  /**
+   * Máximo 120 caracteres.
+   */
   nombre: string;
   participantes?:
     | {
@@ -466,7 +475,13 @@ export interface Tecnologia {
  */
 export interface Evento {
   id: number;
+  /**
+   * Máximo 40 caracteres. Se muestra en una etiqueta pequeña de la tarjeta.
+   */
   tipo?: string | null;
+  /**
+   * Máximo 150 caracteres.
+   */
   titulo: string;
   /**
    * El slug es una versión amigable del nombre, generalmente en minúsculas y sin espacios. Se utiliza en las URLs para identificar de manera única a un evento. Ejemplo: csipro-kickoff-2024
@@ -494,6 +509,9 @@ export interface Evento {
    * Ultima fecha de un evento que dura varios días. Deberá de ser la misma que la ultima fecha de la lista de fechas y horas. Si el evento dura un solo día, deberá de ser la misma que la fecha de inicio.
    */
   fecha_fin: string;
+  /**
+   * Máximo 150 caracteres.
+   */
   lugar: string;
   duracion: number;
   participantes: (number | Miembro)[];
@@ -575,6 +593,45 @@ export interface User {
   password?: string | null;
 }
 /**
+ * Momentos de la historia de CSI PRO que aparecen en la línea del tiempo de la página Nosotros. Los proyectos y eventos se agregan solos; aquí van los demás.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "hitos".
+ */
+export interface Hito {
+  id: number;
+  /**
+   * Ejemplo: Nace CSI PRO
+   */
+  titulo: string;
+  /**
+   * Define el color y el icono del hito en la línea del tiempo.
+   */
+  tipo: 'fundacion' | 'generacion' | 'logro';
+  /**
+   * Dónde aparece el hito en la línea del tiempo.
+   */
+  fecha: string;
+  /**
+   * Muestra «2017» en lugar de «ene 2017», para cuando no se sabe el mes.
+   */
+  solo_anio?: boolean | null;
+  /**
+   * Una o dos líneas.
+   */
+  descripcion: string;
+  /**
+   * Opcional. Una foto (no un logo); se recorta dejando arriba las caras.
+   */
+  imagen?: (number | null) | Media;
+  /**
+   * Opcional. Página que abre la tarjeta, por ejemplo /miembros o https://…
+   */
+  enlace?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -641,6 +698,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'users';
         value: number | User;
+      } | null)
+    | ({
+        relationTo: 'hitos';
+        value: number | Hito;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1008,6 +1069,21 @@ export interface UsersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "hitos_select".
+ */
+export interface HitosSelect<T extends boolean = true> {
+  titulo?: T;
+  tipo?: T;
+  fecha?: T;
+  solo_anio?: T;
+  descripcion?: T;
+  imagen?: T;
+  enlace?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -1045,6 +1121,100 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * Contenido de la página Equipo Creativo del sitio.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "equipo-creativo".
+ */
+export interface EquipoCreativo {
+  id: number;
+  /**
+   * Las fotos en arco debajo del título, de izquierda a derecha. La del centro empieza al frente. Se recortan en cuadrado.
+   */
+  fotos?:
+    | {
+        imagen: number | Media;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Las tarjetas del equipo, en el orden en que aparecen.
+   */
+  integrantes?:
+    | {
+        /**
+         * La tarjeta usa su nombre y abre su perfil.
+         */
+        miembro: number | Miembro;
+        /**
+         * Ejemplo: Presidencia 2023–2025
+         */
+        puesto: string;
+        /**
+         * Lo que hizo en el sitio. Ejemplo: Diseño UX/UI, Full Stack
+         */
+        especialidades?: string[] | null;
+        /**
+         * Opcional. Mejor un recorte con fondo transparente (PNG), vertical. Si la dejas vacía, usa la foto de su perfil.
+         */
+        foto?: (number | null) | Media;
+        color?: ('default' | 'pink' | 'orange' | 'cyan' | 'lightPurple' | 'red' | 'green') | null;
+        /**
+         * Opcional. Para que todas las caras queden del mismo tamaño y altura.
+         */
+        encuadre?: {
+          /**
+           * 1 = sin zoom
+           */
+          zoom?: number | null;
+          /**
+           * Negativo = a la izquierda
+           */
+          x?: number | null;
+          /**
+           * Negativo = hacia arriba
+           */
+          y?: number | null;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "equipo-creativo_select".
+ */
+export interface EquipoCreativoSelect<T extends boolean = true> {
+  fotos?:
+    | T
+    | {
+        imagen?: T;
+        id?: T;
+      };
+  integrantes?:
+    | T
+    | {
+        miembro?: T;
+        puesto?: T;
+        especialidades?: T;
+        foto?: T;
+        color?: T;
+        encuadre?:
+          | T
+          | {
+              zoom?: T;
+              x?: T;
+              y?: T;
+            };
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

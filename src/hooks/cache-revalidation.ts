@@ -1,4 +1,10 @@
-import { CollectionAfterChangeHook, CollectionSlug } from "payload";
+import {
+  CollectionAfterChangeHook,
+  CollectionAfterDeleteHook,
+  CollectionSlug,
+  GlobalAfterChangeHook,
+  GlobalSlug,
+} from "payload";
 
 const REVALIDATION_TOKEN = process.env.REVALIDATION_TOKEN || "";
 const REVALIDATION_ENDPOINT = process.env.REVALIDATION_ENDPOINT || "";
@@ -13,6 +19,8 @@ const frontendPaths: Partial<Record<CollectionSlug, Path>> = {
   miembros: { mainPath: "/nosotros", itemPath: "/miembros", revalidateIndex: true },
   eventos: { mainPath: "/eventos", itemPath: "/eventos", revalidateIndex: true },
   proyectos: { mainPath: "/proyectos", itemPath: "/proyectos", revalidateIndex: true },
+  // Hitos have no page of their own: they show in the /nosotros timeline.
+  hitos: { mainPath: "/nosotros", itemPath: "/nosotros" },
 };
 
 async function triggerRevalidation(pathsToRevalidate: string[], req: any) {
@@ -50,6 +58,21 @@ async function triggerRevalidation(pathsToRevalidate: string[], req: any) {
   }
 }
 
+// Globals are single pages on the site, so each maps to one path.
+const globalPaths: Partial<Record<GlobalSlug, string>> = {
+  "equipo-creativo": "/creative-team",
+};
+
+export const revalidateFrontendGlobal: GlobalAfterChangeHook = async ({ global, req }) => {
+  const path = globalPaths[global.slug as GlobalSlug];
+  if (!path) {
+    req.payload.logger.info(`No frontend path mapped for global '${global.slug}'. Skipping cache revalidation.`);
+    return;
+  }
+
+  await triggerRevalidation([path], req);
+};
+
 export const revalidateFrontendCache: CollectionAfterChangeHook = async ({
   collection,
   data,
@@ -65,7 +88,7 @@ export const revalidateFrontendCache: CollectionAfterChangeHook = async ({
   }
 
   const itemSlug = data?.slug;
-  if (!itemSlug) {
+  if (!itemSlug && collection.slug !== "hitos") {
     req.payload.logger.warn(`No item ID found in data for collection '${collection.slug}'..`);
   }
 
@@ -73,9 +96,33 @@ export const revalidateFrontendCache: CollectionAfterChangeHook = async ({
     collectionPaths.mainPath,
     ...(itemSlug ? [`${collectionPaths.itemPath}/${itemSlug}`] : []),
     ...(collectionPaths.revalidateIndex ? ["/"] : []),
+    // A member's name, slug or photo can show on the creative team page.
+    ...(collection.slug === "miembros" ? ["/creative-team"] : []),
   ];
 
   await triggerRevalidation(pathsToRevalidate, req);
+};
+
+// Deleting a document doesn't run afterChange, so the pages that listed it
+// would keep it until their cache expires. Same paths as a change.
+export const revalidateFrontendCacheOnDelete: CollectionAfterDeleteHook = async ({
+  collection,
+  doc,
+  req,
+}) => {
+  const collectionPaths = frontendPaths[collection.slug];
+  if (!collectionPaths) return;
+
+  const itemSlug = doc?.slug;
+  await triggerRevalidation(
+    [
+      collectionPaths.mainPath,
+      ...(itemSlug ? [`${collectionPaths.itemPath}/${itemSlug}`] : []),
+      ...(collectionPaths.revalidateIndex ? ["/"] : []),
+      ...(collection.slug === "miembros" ? ["/creative-team"] : []),
+    ],
+    req,
+  );
 };
 
 export const revalidateMediaRelationsCache: CollectionAfterChangeHook = async ({ doc, req }) => {
@@ -96,6 +143,8 @@ export const revalidateMediaRelationsCache: CollectionAfterChangeHook = async ({
 
   if (miembrosResult.docs.length > 0) {
     paths.add("/nosotros");
+    // A card on the creative team page can use the member's profile photo.
+    paths.add("/creative-team");
     for (const miembro of miembrosResult.docs) {
       paths.add(`/miembros/${miembro.slug}`);
     }
@@ -132,6 +181,28 @@ export const revalidateMediaRelationsCache: CollectionAfterChangeHook = async ({
     },
     limit: 1000,
   });
+
+  // Hitos: imagen, shown in the /nosotros timeline.
+  const hitosResult = await req.payload.find({
+    collection: "hitos",
+    where: { imagen: { equals: mediaId } },
+    limit: 1,
+  });
+
+  if (hitosResult.docs.length > 0) {
+    paths.add("/nosotros");
+  }
+
+  // Equipo creativo: carousel photos and each member's photo.
+  const equipo = await req.payload.findGlobal({ slug: "equipo-creativo", depth: 0 });
+  const usesMedia = (value: unknown) =>
+    value === mediaId || (typeof value === "object" && (value as any)?.id === mediaId);
+  if (
+    equipo.fotos?.some((foto) => usesMedia(foto.imagen)) ||
+    equipo.integrantes?.some((integrante) => usesMedia(integrante.foto))
+  ) {
+    paths.add("/creative-team");
+  }
 
   if (proyectosResult.docs.length > 0) {
     paths.add("/proyectos");
