@@ -1,5 +1,13 @@
 import { revalidateFrontendCache } from "@/hooks/cache-revalidation";
-import { CollectionConfig } from "payload";
+import type { Miembro } from "@/payload-types";
+import { CollectionConfig, DateField } from "payload";
+import { sincronizarCargo, validarTrayectoria } from "./trayectoria";
+
+const selector_de_mes: DateField["admin"]["date"] = {
+  minDate: new Date(2014, 0, 1),
+  pickerAppearance: "monthOnly",
+  displayFormat: "MMMM yyyy",
+};
 
 export const Miembros: CollectionConfig = {
   slug: "miembros",
@@ -11,11 +19,12 @@ export const Miembros: CollectionConfig = {
     useAsTitle: "short_name",
     defaultColumns: ["short_name", "slug", "email", "cargo"],
   },
+  // Anyone can read them; only people signed in to the panel can change them.
   access: {
-    create: () => true,
     read: () => true,
-    delete: () => true,
-    update: () => true,
+    create: ({ req }) => Boolean(req.user),
+    update: ({ req }) => Boolean(req.user),
+    delete: ({ req }) => Boolean(req.user),
   },
   fields: [
     {
@@ -197,11 +206,66 @@ export const Miembros: CollectionConfig = {
       ],
     },
     {
+      name: "trayectoria",
+      label: "Trayectoria",
+      labels: {
+        singular: "Periodo",
+        plural: "Periodos",
+      },
+      type: "array",
+      required: true,
+      minRows: 1,
+      admin: {
+        description:
+          "Cargos que ha tenido el miembro, uno por periodo. Los periodos no pueden traslaparse, pero uno puede empezar el mismo mes en que termina el anterior.",
+      },
+      validate: (_, { data }) => {
+        const miembro = data as Partial<Miembro>;
+        return validarTrayectoria(miembro.trayectoria, miembro);
+      },
+      fields: [
+        {
+          name: "cargo",
+          label: "Cargo",
+          relationTo: "cargos",
+          type: "relationship",
+          required: true,
+        },
+        {
+          name: "fecha_inicio",
+          label: "Inicio",
+          type: "date",
+          admin: {
+            description:
+              "Mes en que empezó en el cargo. Solo el periodo más antiguo puede quedar sin fecha de inicio, si no se sabe.",
+            date: selector_de_mes,
+          },
+        },
+        {
+          name: "fecha_fin",
+          label: "Fin",
+          type: "date",
+          admin: {
+            description: "Mes en que dejó el cargo. Déjalo vacío si es su cargo actual.",
+            date: selector_de_mes,
+          },
+        },
+      ],
+    },
+    {
       name: "cargo",
       label: "Cargo",
       relationTo: "cargos",
       type: "relationship",
       required: true,
+      // `sincronizarCargo` fills it from `trayectoria`, whose own validation
+      // reports what is missing.
+      validate: () => true as const,
+      admin: {
+        readOnly: true,
+        description:
+          "Se llena solo al guardar, con el cargo actual de la trayectoria o, si no hay uno actual, con el más reciente.",
+      },
     },
     {
       name: "carrera",
@@ -246,6 +310,7 @@ export const Miembros: CollectionConfig = {
     },
   ],
   hooks: {
+    beforeValidate: [sincronizarCargo],
     afterRead: [
       async ({ doc, req }) => {
         if (!doc || !doc.id) return doc;

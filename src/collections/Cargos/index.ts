@@ -1,3 +1,4 @@
+import { revalidateCargoMembersCache } from "@/hooks/cache-revalidation";
 import { CollectionConfig } from "payload";
 
 export const Cargos: CollectionConfig = {
@@ -8,13 +9,18 @@ export const Cargos: CollectionConfig = {
   },
   admin: {
     useAsTitle: "nombre",
-    defaultColumns: ["nombre", "descripcion"],
+    defaultColumns: ["nombre", "descripcion", "es_liderazgo"],
   },
+  // There is no afterDelete: the database rejects deleting a cargo that a member has.
+  hooks: {
+    afterChange: [revalidateCargoMembersCache],
+  },
+  // Anyone can read them; only people signed in to the panel can change them.
   access: {
-    create: () => true,
     read: () => true,
-    delete: () => true,
-    update: () => true,
+    create: ({ req }) => Boolean(req.user),
+    update: ({ req }) => Boolean(req.user),
+    delete: ({ req }) => Boolean(req.user),
   },
   fields: [
     {
@@ -28,6 +34,15 @@ export const Cargos: CollectionConfig = {
       label: "Descripción",
       type: "richText",
       required: true,
+    },
+    {
+      name: "es_liderazgo",
+      label: "Es un cargo de liderazgo",
+      type: "checkbox",
+      defaultValue: false,
+      admin: {
+        description: "Marca los cargos que el sitio web destaca como liderazgo.",
+      },
     },
   ],
 };

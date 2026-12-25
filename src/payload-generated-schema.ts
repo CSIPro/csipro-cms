@@ -12,16 +12,29 @@ import {
   index,
   uniqueIndex,
   foreignKey,
-  serial,
-  timestamp,
-  varchar,
-  numeric,
-  jsonb,
   integer,
+  varchar,
+  timestamp,
+  serial,
+  jsonb,
   boolean,
+  numeric,
   pgEnum,
 } from "@payloadcms/db-postgres/drizzle/pg-core";
 import { sql, relations } from "@payloadcms/db-postgres/drizzle";
+export const enum_miembros_estado = pgEnum("enum_miembros_estado", [
+  "activo",
+  "egresado",
+  "inactivo",
+]);
+export const enum_proyectos_links_type = pgEnum("enum_proyectos_links_type", [
+  "demo",
+  "website",
+  "application",
+  "docs",
+  "repository",
+  "other",
+]);
 export const enum_proyectos_tipo_sistema = pgEnum("enum_proyectos_tipo_sistema", [
   "Aplicación Móvil",
   "Aplicación de Escritorio",
@@ -32,70 +45,138 @@ export const enum_proyectos_estado = pgEnum("enum_proyectos_estado", [
   "Inactivo",
   "Finalizado",
 ]);
+export const enum_hitos_tipo = pgEnum("enum_hitos_tipo", ["fundacion", "generacion", "logro"]);
+export const enum_equipo_creativo_integrantes_color = pgEnum(
+  "enum_equipo_creativo_integrantes_color",
+  ["default", "pink", "orange", "cyan", "lightPurple", "red", "green"],
+);
 
-export const users = pgTable(
-  "users",
+export const miembros_redes = pgTable(
+  "miembros_redes",
+  {
+    _order: integer("_order").notNull(),
+    _parentID: integer("_parent_id").notNull(),
+    id: varchar("id").primaryKey(),
+    red: integer("red_id").references(() => redes_sociales.id, {
+      onDelete: "set null",
+    }),
+    link: varchar("link"),
+  },
+  (columns) => [
+    index("miembros_redes_order_idx").on(columns._order),
+    index("miembros_redes_parent_id_idx").on(columns._parentID),
+    index("miembros_redes_red_idx").on(columns.red),
+    foreignKey({
+      columns: [columns["_parentID"]],
+      foreignColumns: [miembros.id],
+      name: "miembros_redes_parent_id_fk",
+    }).onDelete("cascade"),
+  ],
+);
+
+export const miembros_fotos_secundarias = pgTable(
+  "miembros_fotos_secundarias",
+  {
+    _order: integer("_order").notNull(),
+    _parentID: integer("_parent_id").notNull(),
+    id: varchar("id").primaryKey(),
+    imagen: integer("imagen_id").references(() => media.id, {
+      onDelete: "set null",
+    }),
+  },
+  (columns) => [
+    index("miembros_fotos_secundarias_order_idx").on(columns._order),
+    index("miembros_fotos_secundarias_parent_id_idx").on(columns._parentID),
+    index("miembros_fotos_secundarias_imagen_idx").on(columns.imagen),
+    foreignKey({
+      columns: [columns["_parentID"]],
+      foreignColumns: [miembros.id],
+      name: "miembros_fotos_secundarias_parent_id_fk",
+    }).onDelete("cascade"),
+  ],
+);
+
+export const miembros_trayectoria = pgTable(
+  "miembros_trayectoria",
+  {
+    _order: integer("_order").notNull(),
+    _parentID: integer("_parent_id").notNull(),
+    id: varchar("id").primaryKey(),
+    cargo: integer("cargo_id")
+      .notNull()
+      .references(() => cargos.id, {
+        onDelete: "set null",
+      }),
+    fecha_inicio: timestamp("fecha_inicio", { mode: "string", withTimezone: true, precision: 3 }),
+    fecha_fin: timestamp("fecha_fin", { mode: "string", withTimezone: true, precision: 3 }),
+  },
+  (columns) => [
+    index("miembros_trayectoria_order_idx").on(columns._order),
+    index("miembros_trayectoria_parent_id_idx").on(columns._parentID),
+    index("miembros_trayectoria_cargo_idx").on(columns.cargo),
+    foreignKey({
+      columns: [columns["_parentID"]],
+      foreignColumns: [miembros.id],
+      name: "miembros_trayectoria_parent_id_fk",
+    }).onDelete("cascade"),
+  ],
+);
+
+export const miembros_intereses = pgTable(
+  "miembros_intereses",
+  {
+    _order: integer("_order").notNull(),
+    _parentID: integer("_parent_id").notNull(),
+    id: varchar("id").primaryKey(),
+    interes: varchar("interes"),
+  },
+  (columns) => [
+    index("miembros_intereses_order_idx").on(columns._order),
+    index("miembros_intereses_parent_id_idx").on(columns._parentID),
+    foreignKey({
+      columns: [columns["_parentID"]],
+      foreignColumns: [miembros.id],
+      name: "miembros_intereses_parent_id_fk",
+    }).onDelete("cascade"),
+  ],
+);
+
+export const miembros = pgTable(
+  "miembros",
   {
     id: serial("id").primaryKey(),
-    updatedAt: timestamp("updated_at", { mode: "string", withTimezone: true, precision: 3 })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp("created_at", { mode: "string", withTimezone: true, precision: 3 })
-      .defaultNow()
-      .notNull(),
-    email: varchar("email").notNull(),
-    resetPasswordToken: varchar("reset_password_token"),
-    resetPasswordExpiration: timestamp("reset_password_expiration", {
+    nombres: varchar("nombres").notNull(),
+    apellidos: varchar("apellidos").notNull(),
+    short_name: varchar("short_name").notNull(),
+    subtitle: varchar("subtitle").notNull(),
+    fecha_nacimiento: timestamp("fecha_nacimiento", {
       mode: "string",
       withTimezone: true,
       precision: 3,
     }),
-    salt: varchar("salt"),
-    hash: varchar("hash"),
-    loginAttempts: numeric("login_attempts").default("0"),
-    lockUntil: timestamp("lock_until", { mode: "string", withTimezone: true, precision: 3 }),
-  },
-  (columns) => ({
-    users_updated_at_idx: index("users_updated_at_idx").on(columns.updatedAt),
-    users_created_at_idx: index("users_created_at_idx").on(columns.createdAt),
-    users_email_idx: uniqueIndex("users_email_idx").on(columns.email),
-  }),
-);
-
-export const media = pgTable(
-  "media",
-  {
-    id: serial("id").primaryKey(),
-    alt: varchar("alt").notNull(),
-    updatedAt: timestamp("updated_at", { mode: "string", withTimezone: true, precision: 3 })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp("created_at", { mode: "string", withTimezone: true, precision: 3 })
-      .defaultNow()
-      .notNull(),
-    url: varchar("url"),
-    thumbnailURL: varchar("thumbnail_u_r_l"),
-    filename: varchar("filename"),
-    mimeType: varchar("mime_type"),
-    filesize: numeric("filesize"),
-    width: numeric("width"),
-    height: numeric("height"),
-    focalX: numeric("focal_x"),
-    focalY: numeric("focal_y"),
-  },
-  (columns) => ({
-    media_updated_at_idx: index("media_updated_at_idx").on(columns.updatedAt),
-    media_created_at_idx: index("media_created_at_idx").on(columns.createdAt),
-    media_filename_idx: uniqueIndex("media_filename_idx").on(columns.filename),
-  }),
-);
-
-export const cargos = pgTable(
-  "cargos",
-  {
-    id: serial("id").primaryKey(),
-    nombre: varchar("nombre").notNull(),
-    descripcion: jsonb("descripcion").notNull(),
+    email: varchar("email").notNull(),
+    portfolio: varchar("portfolio"),
+    resume: integer("resume_id").references(() => resumes.id, {
+      onDelete: "set null",
+    }),
+    slug: varchar("slug").notNull(),
+    sobre_mi: jsonb("sobre_mi"),
+    estado: enum_miembros_estado("estado").default("activo"),
+    fecha_entrada: timestamp("fecha_entrada", { mode: "string", withTimezone: true, precision: 3 }),
+    fecha_salida: timestamp("fecha_salida", { mode: "string", withTimezone: true, precision: 3 }),
+    foto: integer("foto_id")
+      .notNull()
+      .references(() => media.id, {
+        onDelete: "set null",
+      }),
+    cargo: integer("cargo_id")
+      .notNull()
+      .references(() => cargos.id, {
+        onDelete: "set null",
+      }),
+    carrera: integer("carrera_id").references(() => carreras.id, {
+      onDelete: "set null",
+    }),
     updatedAt: timestamp("updated_at", { mode: "string", withTimezone: true, precision: 3 })
       .defaultNow()
       .notNull(),
@@ -103,10 +184,44 @@ export const cargos = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (columns) => ({
-    cargos_updated_at_idx: index("cargos_updated_at_idx").on(columns.updatedAt),
-    cargos_created_at_idx: index("cargos_created_at_idx").on(columns.createdAt),
-  }),
+  (columns) => [
+    uniqueIndex("miembros_email_idx").on(columns.email),
+    uniqueIndex("miembros_portfolio_idx").on(columns.portfolio),
+    index("miembros_resume_idx").on(columns.resume),
+    uniqueIndex("miembros_slug_idx").on(columns.slug),
+    index("miembros_foto_idx").on(columns.foto),
+    index("miembros_cargo_idx").on(columns.cargo),
+    index("miembros_carrera_idx").on(columns.carrera),
+    index("miembros_updated_at_idx").on(columns.updatedAt),
+    index("miembros_created_at_idx").on(columns.createdAt),
+  ],
+);
+
+export const miembros_rels = pgTable(
+  "miembros_rels",
+  {
+    id: serial("id").primaryKey(),
+    order: integer("order"),
+    parent: integer("parent_id").notNull(),
+    path: varchar("path").notNull(),
+    tecnologiasID: integer("tecnologias_id"),
+  },
+  (columns) => [
+    index("miembros_rels_order_idx").on(columns.order),
+    index("miembros_rels_parent_idx").on(columns.parent),
+    index("miembros_rels_path_idx").on(columns.path),
+    index("miembros_rels_tecnologias_id_idx").on(columns.tecnologiasID),
+    foreignKey({
+      columns: [columns["parent"]],
+      foreignColumns: [miembros.id],
+      name: "miembros_rels_parent_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [columns["tecnologiasID"]],
+      foreignColumns: [tecnologias.id],
+      name: "miembros_rels_tecnologias_fk",
+    }).onDelete("cascade"),
+  ],
 );
 
 export const eventos_fechas_horas = pgTable(
@@ -117,15 +232,15 @@ export const eventos_fechas_horas = pgTable(
     id: varchar("id").primaryKey(),
     fecha_hora: timestamp("fecha_hora", { mode: "string", withTimezone: true, precision: 3 }),
   },
-  (columns) => ({
-    _orderIdx: index("eventos_fechas_horas_order_idx").on(columns._order),
-    _parentIDIdx: index("eventos_fechas_horas_parent_id_idx").on(columns._parentID),
-    _parentIDFk: foreignKey({
+  (columns) => [
+    index("eventos_fechas_horas_order_idx").on(columns._order),
+    index("eventos_fechas_horas_parent_id_idx").on(columns._parentID),
+    foreignKey({
       columns: [columns["_parentID"]],
       foreignColumns: [eventos.id],
       name: "eventos_fechas_horas_parent_id_fk",
     }).onDelete("cascade"),
-  }),
+  ],
 );
 
 export const eventos_imagenes_secundarias = pgTable(
@@ -138,18 +253,16 @@ export const eventos_imagenes_secundarias = pgTable(
       onDelete: "set null",
     }),
   },
-  (columns) => ({
-    _orderIdx: index("eventos_imagenes_secundarias_order_idx").on(columns._order),
-    _parentIDIdx: index("eventos_imagenes_secundarias_parent_id_idx").on(columns._parentID),
-    eventos_imagenes_secundarias_imagen_idx: index("eventos_imagenes_secundarias_imagen_idx").on(
-      columns.imagen,
-    ),
-    _parentIDFk: foreignKey({
+  (columns) => [
+    index("eventos_imagenes_secundarias_order_idx").on(columns._order),
+    index("eventos_imagenes_secundarias_parent_id_idx").on(columns._parentID),
+    index("eventos_imagenes_secundarias_imagen_idx").on(columns.imagen),
+    foreignKey({
       columns: [columns["_parentID"]],
       foreignColumns: [eventos.id],
       name: "eventos_imagenes_secundarias_parent_id_fk",
     }).onDelete("cascade"),
-  }),
+  ],
 );
 
 export const eventos_asistentes = pgTable(
@@ -163,15 +276,15 @@ export const eventos_asistentes = pgTable(
     email: varchar("email").notNull(),
     expediente: varchar("expediente"),
   },
-  (columns) => ({
-    _orderIdx: index("eventos_asistentes_order_idx").on(columns._order),
-    _parentIDIdx: index("eventos_asistentes_parent_id_idx").on(columns._parentID),
-    _parentIDFk: foreignKey({
+  (columns) => [
+    index("eventos_asistentes_order_idx").on(columns._order),
+    index("eventos_asistentes_parent_id_idx").on(columns._parentID),
+    foreignKey({
       columns: [columns["_parentID"]],
       foreignColumns: [eventos.id],
       name: "eventos_asistentes_parent_id_fk",
     }).onDelete("cascade"),
-  }),
+  ],
 );
 
 export const eventos_requisitos = pgTable(
@@ -180,18 +293,18 @@ export const eventos_requisitos = pgTable(
     _order: integer("_order").notNull(),
     _parentID: integer("_parent_id").notNull(),
     id: varchar("id").primaryKey(),
-    nombre_requisito: jsonb("nombre_requisito").notNull(),
-    detalles: jsonb("detalles"),
+    text: varchar("text").notNull(),
+    link: varchar("link"),
   },
-  (columns) => ({
-    _orderIdx: index("eventos_requisitos_order_idx").on(columns._order),
-    _parentIDIdx: index("eventos_requisitos_parent_id_idx").on(columns._parentID),
-    _parentIDFk: foreignKey({
+  (columns) => [
+    index("eventos_requisitos_order_idx").on(columns._order),
+    index("eventos_requisitos_parent_id_idx").on(columns._parentID),
+    foreignKey({
       columns: [columns["_parentID"]],
       foreignColumns: [eventos.id],
       name: "eventos_requisitos_parent_id_fk",
     }).onDelete("cascade"),
-  }),
+  ],
 );
 
 export const eventos_publicaciones = pgTable(
@@ -208,18 +321,16 @@ export const eventos_publicaciones = pgTable(
       }),
     link: varchar("link").notNull(),
   },
-  (columns) => ({
-    _orderIdx: index("eventos_publicaciones_order_idx").on(columns._order),
-    _parentIDIdx: index("eventos_publicaciones_parent_id_idx").on(columns._parentID),
-    eventos_publicaciones_red_social_idx: index("eventos_publicaciones_red_social_idx").on(
-      columns.red_social,
-    ),
-    _parentIDFk: foreignKey({
+  (columns) => [
+    index("eventos_publicaciones_order_idx").on(columns._order),
+    index("eventos_publicaciones_parent_id_idx").on(columns._parentID),
+    index("eventos_publicaciones_red_social_idx").on(columns.red_social),
+    foreignKey({
       columns: [columns["_parentID"]],
       foreignColumns: [eventos.id],
       name: "eventos_publicaciones_parent_id_fk",
     }).onDelete("cascade"),
-  }),
+  ],
 );
 
 export const eventos = pgTable(
@@ -242,8 +353,8 @@ export const eventos = pgTable(
       precision: 3,
     }).notNull(),
     lugar: varchar("lugar").notNull(),
-    duracion: numeric("duracion").notNull(),
-    cupos: numeric("cupos").notNull(),
+    duracion: numeric("duracion", { mode: "number" }).notNull(),
+    cupos: numeric("cupos", { mode: "number" }).notNull(),
     imagen_principal: integer("imagen_principal_id")
       .notNull()
       .references(() => media.id, {
@@ -257,14 +368,12 @@ export const eventos = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (columns) => ({
-    eventos_slug_idx: uniqueIndex("eventos_slug_idx").on(columns.slug),
-    eventos_imagen_principal_idx: index("eventos_imagen_principal_idx").on(
-      columns.imagen_principal,
-    ),
-    eventos_updated_at_idx: index("eventos_updated_at_idx").on(columns.updatedAt),
-    eventos_created_at_idx: index("eventos_created_at_idx").on(columns.createdAt),
-  }),
+  (columns) => [
+    uniqueIndex("eventos_slug_idx").on(columns.slug),
+    index("eventos_imagen_principal_idx").on(columns.imagen_principal),
+    index("eventos_updated_at_idx").on(columns.updatedAt),
+    index("eventos_created_at_idx").on(columns.createdAt),
+  ],
 );
 
 export const eventos_rels = pgTable(
@@ -276,108 +385,46 @@ export const eventos_rels = pgTable(
     path: varchar("path").notNull(),
     miembrosID: integer("miembros_id"),
   },
-  (columns) => ({
-    order: index("eventos_rels_order_idx").on(columns.order),
-    parentIdx: index("eventos_rels_parent_idx").on(columns.parent),
-    pathIdx: index("eventos_rels_path_idx").on(columns.path),
-    eventos_rels_miembros_id_idx: index("eventos_rels_miembros_id_idx").on(columns.miembrosID),
-    parentFk: foreignKey({
+  (columns) => [
+    index("eventos_rels_order_idx").on(columns.order),
+    index("eventos_rels_parent_idx").on(columns.parent),
+    index("eventos_rels_path_idx").on(columns.path),
+    index("eventos_rels_miembros_id_idx").on(columns.miembrosID),
+    foreignKey({
       columns: [columns["parent"]],
       foreignColumns: [eventos.id],
       name: "eventos_rels_parent_fk",
     }).onDelete("cascade"),
-    miembrosIdFk: foreignKey({
+    foreignKey({
       columns: [columns["miembrosID"]],
       foreignColumns: [miembros.id],
       name: "eventos_rels_miembros_fk",
     }).onDelete("cascade"),
-  }),
+  ],
 );
 
-export const miembros_redes = pgTable(
-  "miembros_redes",
+export const proyectos_participantes_roles = pgTable(
+  "proyectos_participantes_roles",
   {
     _order: integer("_order").notNull(),
-    _parentID: integer("_parent_id").notNull(),
+    _parentID: varchar("_parent_id").notNull(),
     id: varchar("id").primaryKey(),
-    red: integer("red_id").references(() => redes_sociales.id, {
-      onDelete: "set null",
-    }),
-    link: varchar("link"),
-  },
-  (columns) => ({
-    _orderIdx: index("miembros_redes_order_idx").on(columns._order),
-    _parentIDIdx: index("miembros_redes_parent_id_idx").on(columns._parentID),
-    miembros_redes_red_idx: index("miembros_redes_red_idx").on(columns.red),
-    _parentIDFk: foreignKey({
-      columns: [columns["_parentID"]],
-      foreignColumns: [miembros.id],
-      name: "miembros_redes_parent_id_fk",
-    }).onDelete("cascade"),
-  }),
-);
-
-export const miembros_fotos_secundarias = pgTable(
-  "miembros_fotos_secundarias",
-  {
-    _order: integer("_order").notNull(),
-    _parentID: integer("_parent_id").notNull(),
-    id: varchar("id").primaryKey(),
-    imagen: integer("imagen_id").references(() => media.id, {
-      onDelete: "set null",
-    }),
-  },
-  (columns) => ({
-    _orderIdx: index("miembros_fotos_secundarias_order_idx").on(columns._order),
-    _parentIDIdx: index("miembros_fotos_secundarias_parent_id_idx").on(columns._parentID),
-    miembros_fotos_secundarias_imagen_idx: index("miembros_fotos_secundarias_imagen_idx").on(
-      columns.imagen,
-    ),
-    _parentIDFk: foreignKey({
-      columns: [columns["_parentID"]],
-      foreignColumns: [miembros.id],
-      name: "miembros_fotos_secundarias_parent_id_fk",
-    }).onDelete("cascade"),
-  }),
-);
-
-export const miembros = pgTable(
-  "miembros",
-  {
-    id: serial("id").primaryKey(),
-    nombres: varchar("nombres").notNull(),
-    apellidos: varchar("apellidos").notNull(),
-    email: varchar("email").notNull(),
-    portfolio: varchar("portfolio"),
-    slug: varchar("slug").notNull(),
-    fecha_entrada: timestamp("fecha_entrada", { mode: "string", withTimezone: true, precision: 3 }),
-    fecha_salida: timestamp("fecha_salida", { mode: "string", withTimezone: true, precision: 3 }),
-    foto: integer("foto_id")
+    rol: integer("rol_id")
       .notNull()
-      .references(() => media.id, {
+      .references(() => project_roles.id, {
         onDelete: "set null",
       }),
-    cargo: integer("cargo_id")
-      .notNull()
-      .references(() => cargos.id, {
-        onDelete: "set null",
-      }),
-    updatedAt: timestamp("updated_at", { mode: "string", withTimezone: true, precision: 3 })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp("created_at", { mode: "string", withTimezone: true, precision: 3 })
-      .defaultNow()
-      .notNull(),
   },
-  (columns) => ({
-    miembros_email_idx: uniqueIndex("miembros_email_idx").on(columns.email),
-    miembros_portfolio_idx: uniqueIndex("miembros_portfolio_idx").on(columns.portfolio),
-    miembros_slug_idx: uniqueIndex("miembros_slug_idx").on(columns.slug),
-    miembros_foto_idx: index("miembros_foto_idx").on(columns.foto),
-    miembros_cargo_idx: index("miembros_cargo_idx").on(columns.cargo),
-    miembros_updated_at_idx: index("miembros_updated_at_idx").on(columns.updatedAt),
-    miembros_created_at_idx: index("miembros_created_at_idx").on(columns.createdAt),
-  }),
+  (columns) => [
+    index("proyectos_participantes_roles_order_idx").on(columns._order),
+    index("proyectos_participantes_roles_parent_id_idx").on(columns._parentID),
+    index("proyectos_participantes_roles_rol_idx").on(columns.rol),
+    foreignKey({
+      columns: [columns["_parentID"]],
+      foreignColumns: [proyectos_participantes.id],
+      name: "proyectos_participantes_roles_parent_id_fk",
+    }).onDelete("cascade"),
+  ],
 );
 
 export const proyectos_participantes = pgTable(
@@ -391,26 +438,18 @@ export const proyectos_participantes = pgTable(
       .references(() => miembros.id, {
         onDelete: "set null",
       }),
-    rol: integer("rol_id")
-      .notNull()
-      .references(() => project_roles.id, {
-        onDelete: "set null",
-      }),
     descripcion: varchar("descripcion"),
   },
-  (columns) => ({
-    _orderIdx: index("proyectos_participantes_order_idx").on(columns._order),
-    _parentIDIdx: index("proyectos_participantes_parent_id_idx").on(columns._parentID),
-    proyectos_participantes_miembro_idx: index("proyectos_participantes_miembro_idx").on(
-      columns.miembro,
-    ),
-    proyectos_participantes_rol_idx: index("proyectos_participantes_rol_idx").on(columns.rol),
-    _parentIDFk: foreignKey({
+  (columns) => [
+    index("proyectos_participantes_order_idx").on(columns._order),
+    index("proyectos_participantes_parent_id_idx").on(columns._parentID),
+    index("proyectos_participantes_miembro_idx").on(columns.miembro),
+    foreignKey({
       columns: [columns["_parentID"]],
       foreignColumns: [proyectos.id],
       name: "proyectos_participantes_parent_id_fk",
     }).onDelete("cascade"),
-  }),
+  ],
 );
 
 export const proyectos_imagenes_secundarias = pgTable(
@@ -423,18 +462,16 @@ export const proyectos_imagenes_secundarias = pgTable(
       onDelete: "set null",
     }),
   },
-  (columns) => ({
-    _orderIdx: index("proyectos_imagenes_secundarias_order_idx").on(columns._order),
-    _parentIDIdx: index("proyectos_imagenes_secundarias_parent_id_idx").on(columns._parentID),
-    proyectos_imagenes_secundarias_imagen_idx: index(
-      "proyectos_imagenes_secundarias_imagen_idx",
-    ).on(columns.imagen),
-    _parentIDFk: foreignKey({
+  (columns) => [
+    index("proyectos_imagenes_secundarias_order_idx").on(columns._order),
+    index("proyectos_imagenes_secundarias_parent_id_idx").on(columns._parentID),
+    index("proyectos_imagenes_secundarias_imagen_idx").on(columns.imagen),
+    foreignKey({
       columns: [columns["_parentID"]],
       foreignColumns: [proyectos.id],
       name: "proyectos_imagenes_secundarias_parent_id_fk",
     }).onDelete("cascade"),
-  }),
+  ],
 );
 
 export const proyectos_tecnologias = pgTable(
@@ -447,18 +484,37 @@ export const proyectos_tecnologias = pgTable(
       onDelete: "set null",
     }),
   },
-  (columns) => ({
-    _orderIdx: index("proyectos_tecnologias_order_idx").on(columns._order),
-    _parentIDIdx: index("proyectos_tecnologias_parent_id_idx").on(columns._parentID),
-    proyectos_tecnologias_tecnologia_idx: index("proyectos_tecnologias_tecnologia_idx").on(
-      columns.tecnologia,
-    ),
-    _parentIDFk: foreignKey({
+  (columns) => [
+    index("proyectos_tecnologias_order_idx").on(columns._order),
+    index("proyectos_tecnologias_parent_id_idx").on(columns._parentID),
+    index("proyectos_tecnologias_tecnologia_idx").on(columns.tecnologia),
+    foreignKey({
       columns: [columns["_parentID"]],
       foreignColumns: [proyectos.id],
       name: "proyectos_tecnologias_parent_id_fk",
     }).onDelete("cascade"),
-  }),
+  ],
+);
+
+export const proyectos_links = pgTable(
+  "proyectos_links",
+  {
+    _order: integer("_order").notNull(),
+    _parentID: integer("_parent_id").notNull(),
+    id: varchar("id").primaryKey(),
+    type: enum_proyectos_links_type("type").notNull(),
+    label: varchar("label").notNull(),
+    url: varchar("url").notNull(),
+  },
+  (columns) => [
+    index("proyectos_links_order_idx").on(columns._order),
+    index("proyectos_links_parent_id_idx").on(columns._parentID),
+    foreignKey({
+      columns: [columns["_parentID"]],
+      foreignColumns: [proyectos.id],
+      name: "proyectos_links_parent_id_fk",
+    }).onDelete("cascade"),
+  ],
 );
 
 export const proyectos = pgTable(
@@ -470,6 +526,9 @@ export const proyectos = pgTable(
     slug: varchar("slug").notNull(),
     descripcion: jsonb("descripcion"),
     subtitulo: varchar("subtitulo").notNull(),
+    logo: integer("logo_id").references(() => media.id, {
+      onDelete: "set null",
+    }),
     imagen_principal: integer("imagen_principal_id")
       .notNull()
       .references(() => media.id, {
@@ -491,14 +550,13 @@ export const proyectos = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (columns) => ({
-    proyectos_slug_idx: uniqueIndex("proyectos_slug_idx").on(columns.slug),
-    proyectos_imagen_principal_idx: index("proyectos_imagen_principal_idx").on(
-      columns.imagen_principal,
-    ),
-    proyectos_updated_at_idx: index("proyectos_updated_at_idx").on(columns.updatedAt),
-    proyectos_created_at_idx: index("proyectos_created_at_idx").on(columns.createdAt),
-  }),
+  (columns) => [
+    uniqueIndex("proyectos_slug_idx").on(columns.slug),
+    index("proyectos_logo_idx").on(columns.logo),
+    index("proyectos_imagen_principal_idx").on(columns.imagen_principal),
+    index("proyectos_updated_at_idx").on(columns.updatedAt),
+    index("proyectos_created_at_idx").on(columns.createdAt),
+  ],
 );
 
 export const project_roles = pgTable(
@@ -514,10 +572,10 @@ export const project_roles = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (columns) => ({
-    project_roles_updated_at_idx: index("project_roles_updated_at_idx").on(columns.updatedAt),
-    project_roles_created_at_idx: index("project_roles_created_at_idx").on(columns.createdAt),
-  }),
+  (columns) => [
+    index("project_roles_updated_at_idx").on(columns.updatedAt),
+    index("project_roles_created_at_idx").on(columns.createdAt),
+  ],
 );
 
 export const redes_sociales = pgTable(
@@ -542,14 +600,12 @@ export const redes_sociales = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (columns) => ({
-    redes_sociales_logo_idx: index("redes_sociales_logo_idx").on(columns.logo),
-    redes_sociales_logo_monocromatico_idx: index("redes_sociales_logo_monocromatico_idx").on(
-      columns.logo_monocromatico,
-    ),
-    redes_sociales_updated_at_idx: index("redes_sociales_updated_at_idx").on(columns.updatedAt),
-    redes_sociales_created_at_idx: index("redes_sociales_created_at_idx").on(columns.createdAt),
-  }),
+  (columns) => [
+    index("redes_sociales_logo_idx").on(columns.logo),
+    index("redes_sociales_logo_monocromatico_idx").on(columns.logo_monocromatico),
+    index("redes_sociales_updated_at_idx").on(columns.updatedAt),
+    index("redes_sociales_created_at_idx").on(columns.createdAt),
+  ],
 );
 
 export const tecnologias = pgTable(
@@ -574,14 +630,230 @@ export const tecnologias = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (columns) => ({
-    tecnologias_logo_idx: index("tecnologias_logo_idx").on(columns.logo),
-    tecnologias_logo_monocromatico_idx: index("tecnologias_logo_monocromatico_idx").on(
-      columns.logo_monocromatico,
-    ),
-    tecnologias_updated_at_idx: index("tecnologias_updated_at_idx").on(columns.updatedAt),
-    tecnologias_created_at_idx: index("tecnologias_created_at_idx").on(columns.createdAt),
-  }),
+  (columns) => [
+    index("tecnologias_logo_idx").on(columns.logo),
+    index("tecnologias_logo_monocromatico_idx").on(columns.logo_monocromatico),
+    index("tecnologias_updated_at_idx").on(columns.updatedAt),
+    index("tecnologias_created_at_idx").on(columns.createdAt),
+  ],
+);
+
+export const carreras = pgTable(
+  "carreras",
+  {
+    id: serial("id").primaryKey(),
+    nombre: varchar("nombre").notNull(),
+    codigo: varchar("codigo").notNull(),
+    slug: varchar("slug").notNull(),
+    updatedAt: timestamp("updated_at", { mode: "string", withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp("created_at", { mode: "string", withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    uniqueIndex("carreras_codigo_idx").on(columns.codigo),
+    uniqueIndex("carreras_slug_idx").on(columns.slug),
+    index("carreras_updated_at_idx").on(columns.updatedAt),
+    index("carreras_created_at_idx").on(columns.createdAt),
+  ],
+);
+
+export const cargos = pgTable(
+  "cargos",
+  {
+    id: serial("id").primaryKey(),
+    nombre: varchar("nombre").notNull(),
+    descripcion: jsonb("descripcion").notNull(),
+    es_liderazgo: boolean("es_liderazgo").default(false),
+    updatedAt: timestamp("updated_at", { mode: "string", withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp("created_at", { mode: "string", withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    index("cargos_updated_at_idx").on(columns.updatedAt),
+    index("cargos_created_at_idx").on(columns.createdAt),
+  ],
+);
+
+export const media = pgTable(
+  "media",
+  {
+    id: serial("id").primaryKey(),
+    alt: varchar("alt").notNull(),
+    updatedAt: timestamp("updated_at", { mode: "string", withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp("created_at", { mode: "string", withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    url: varchar("url"),
+    thumbnailURL: varchar("thumbnail_u_r_l"),
+    filename: varchar("filename"),
+    mimeType: varchar("mime_type"),
+    filesize: numeric("filesize", { mode: "number" }),
+    width: numeric("width", { mode: "number" }),
+    height: numeric("height", { mode: "number" }),
+    focalX: numeric("focal_x", { mode: "number" }),
+    focalY: numeric("focal_y", { mode: "number" }),
+    sizes_thumbnail_url: varchar("sizes_thumbnail_url"),
+    sizes_thumbnail_width: numeric("sizes_thumbnail_width", { mode: "number" }),
+    sizes_thumbnail_height: numeric("sizes_thumbnail_height", { mode: "number" }),
+    sizes_thumbnail_mimeType: varchar("sizes_thumbnail_mime_type"),
+    sizes_thumbnail_filesize: numeric("sizes_thumbnail_filesize", { mode: "number" }),
+    sizes_thumbnail_filename: varchar("sizes_thumbnail_filename"),
+    sizes_small_url: varchar("sizes_small_url"),
+    sizes_small_width: numeric("sizes_small_width", { mode: "number" }),
+    sizes_small_height: numeric("sizes_small_height", { mode: "number" }),
+    sizes_small_mimeType: varchar("sizes_small_mime_type"),
+    sizes_small_filesize: numeric("sizes_small_filesize", { mode: "number" }),
+    sizes_small_filename: varchar("sizes_small_filename"),
+    sizes_medium_url: varchar("sizes_medium_url"),
+    sizes_medium_width: numeric("sizes_medium_width", { mode: "number" }),
+    sizes_medium_height: numeric("sizes_medium_height", { mode: "number" }),
+    sizes_medium_mimeType: varchar("sizes_medium_mime_type"),
+    sizes_medium_filesize: numeric("sizes_medium_filesize", { mode: "number" }),
+    sizes_medium_filename: varchar("sizes_medium_filename"),
+    sizes_large_url: varchar("sizes_large_url"),
+    sizes_large_width: numeric("sizes_large_width", { mode: "number" }),
+    sizes_large_height: numeric("sizes_large_height", { mode: "number" }),
+    sizes_large_mimeType: varchar("sizes_large_mime_type"),
+    sizes_large_filesize: numeric("sizes_large_filesize", { mode: "number" }),
+    sizes_large_filename: varchar("sizes_large_filename"),
+    sizes_hero_url: varchar("sizes_hero_url"),
+    sizes_hero_width: numeric("sizes_hero_width", { mode: "number" }),
+    sizes_hero_height: numeric("sizes_hero_height", { mode: "number" }),
+    sizes_hero_mimeType: varchar("sizes_hero_mime_type"),
+    sizes_hero_filesize: numeric("sizes_hero_filesize", { mode: "number" }),
+    sizes_hero_filename: varchar("sizes_hero_filename"),
+  },
+  (columns) => [
+    index("media_updated_at_idx").on(columns.updatedAt),
+    index("media_created_at_idx").on(columns.createdAt),
+    uniqueIndex("media_filename_idx").on(columns.filename),
+  ],
+);
+
+export const resumes = pgTable(
+  "resumes",
+  {
+    id: serial("id").primaryKey(),
+    name: varchar("name").notNull(),
+    updatedAt: timestamp("updated_at", { mode: "string", withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp("created_at", { mode: "string", withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    url: varchar("url"),
+    thumbnailURL: varchar("thumbnail_u_r_l"),
+    filename: varchar("filename"),
+    mimeType: varchar("mime_type"),
+    filesize: numeric("filesize", { mode: "number" }),
+    width: numeric("width", { mode: "number" }),
+    height: numeric("height", { mode: "number" }),
+    focalX: numeric("focal_x", { mode: "number" }),
+    focalY: numeric("focal_y", { mode: "number" }),
+  },
+  (columns) => [
+    index("resumes_updated_at_idx").on(columns.updatedAt),
+    index("resumes_created_at_idx").on(columns.createdAt),
+    uniqueIndex("resumes_filename_idx").on(columns.filename),
+  ],
+);
+
+export const users_sessions = pgTable(
+  "users_sessions",
+  {
+    _order: integer("_order").notNull(),
+    _parentID: integer("_parent_id").notNull(),
+    id: varchar("id").primaryKey(),
+    createdAt: timestamp("created_at", { mode: "string", withTimezone: true, precision: 3 }),
+    expiresAt: timestamp("expires_at", {
+      mode: "string",
+      withTimezone: true,
+      precision: 3,
+    }).notNull(),
+  },
+  (columns) => [
+    index("users_sessions_order_idx").on(columns._order),
+    index("users_sessions_parent_id_idx").on(columns._parentID),
+    foreignKey({
+      columns: [columns["_parentID"]],
+      foreignColumns: [users.id],
+      name: "users_sessions_parent_id_fk",
+    }).onDelete("cascade"),
+  ],
+);
+
+export const users = pgTable(
+  "users",
+  {
+    id: serial("id").primaryKey(),
+    updatedAt: timestamp("updated_at", { mode: "string", withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp("created_at", { mode: "string", withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    email: varchar("email").notNull(),
+    resetPasswordToken: varchar("reset_password_token"),
+    resetPasswordExpiration: timestamp("reset_password_expiration", {
+      mode: "string",
+      withTimezone: true,
+      precision: 3,
+    }),
+    salt: varchar("salt"),
+    hash: varchar("hash"),
+    loginAttempts: numeric("login_attempts", { mode: "number" }).default(0),
+    lockUntil: timestamp("lock_until", { mode: "string", withTimezone: true, precision: 3 }),
+  },
+  (columns) => [
+    index("users_updated_at_idx").on(columns.updatedAt),
+    index("users_created_at_idx").on(columns.createdAt),
+    uniqueIndex("users_email_idx").on(columns.email),
+  ],
+);
+
+export const hitos = pgTable(
+  "hitos",
+  {
+    id: serial("id").primaryKey(),
+    titulo: varchar("titulo").notNull(),
+    tipo: enum_hitos_tipo("tipo").notNull().default("logro"),
+    fecha: timestamp("fecha", { mode: "string", withTimezone: true, precision: 3 }).notNull(),
+    solo_anio: boolean("solo_anio").default(false),
+    descripcion: varchar("descripcion").notNull(),
+    imagen: integer("imagen_id").references(() => media.id, {
+      onDelete: "set null",
+    }),
+    enlace: varchar("enlace"),
+    updatedAt: timestamp("updated_at", { mode: "string", withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp("created_at", { mode: "string", withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    index("hitos_imagen_idx").on(columns.imagen),
+    index("hitos_updated_at_idx").on(columns.updatedAt),
+    index("hitos_created_at_idx").on(columns.createdAt),
+  ],
+);
+
+export const payload_kv = pgTable(
+  "payload_kv",
+  {
+    id: serial("id").primaryKey(),
+    key: varchar("key").notNull(),
+    data: jsonb("data").notNull(),
+  },
+  (columns) => [uniqueIndex("payload_kv_key_idx").on(columns.key)],
 );
 
 export const payload_locked_documents = pgTable(
@@ -596,17 +868,11 @@ export const payload_locked_documents = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (columns) => ({
-    payload_locked_documents_global_slug_idx: index("payload_locked_documents_global_slug_idx").on(
-      columns.globalSlug,
-    ),
-    payload_locked_documents_updated_at_idx: index("payload_locked_documents_updated_at_idx").on(
-      columns.updatedAt,
-    ),
-    payload_locked_documents_created_at_idx: index("payload_locked_documents_created_at_idx").on(
-      columns.createdAt,
-    ),
-  }),
+  (columns) => [
+    index("payload_locked_documents_global_slug_idx").on(columns.globalSlug),
+    index("payload_locked_documents_updated_at_idx").on(columns.updatedAt),
+    index("payload_locked_documents_created_at_idx").on(columns.createdAt),
+  ],
 );
 
 export const payload_locked_documents_rels = pgTable(
@@ -616,98 +882,101 @@ export const payload_locked_documents_rels = pgTable(
     order: integer("order"),
     parent: integer("parent_id").notNull(),
     path: varchar("path").notNull(),
-    usersID: integer("users_id"),
-    mediaID: integer("media_id"),
-    cargosID: integer("cargos_id"),
-    eventosID: integer("eventos_id"),
     miembrosID: integer("miembros_id"),
+    eventosID: integer("eventos_id"),
     proyectosID: integer("proyectos_id"),
     "project-rolesID": integer("project_roles_id"),
     redes_socialesID: integer("redes_sociales_id"),
     tecnologiasID: integer("tecnologias_id"),
+    carrerasID: integer("carreras_id"),
+    cargosID: integer("cargos_id"),
+    mediaID: integer("media_id"),
+    resumesID: integer("resumes_id"),
+    usersID: integer("users_id"),
+    hitosID: integer("hitos_id"),
   },
-  (columns) => ({
-    order: index("payload_locked_documents_rels_order_idx").on(columns.order),
-    parentIdx: index("payload_locked_documents_rels_parent_idx").on(columns.parent),
-    pathIdx: index("payload_locked_documents_rels_path_idx").on(columns.path),
-    payload_locked_documents_rels_users_id_idx: index(
-      "payload_locked_documents_rels_users_id_idx",
-    ).on(columns.usersID),
-    payload_locked_documents_rels_media_id_idx: index(
-      "payload_locked_documents_rels_media_id_idx",
-    ).on(columns.mediaID),
-    payload_locked_documents_rels_cargos_id_idx: index(
-      "payload_locked_documents_rels_cargos_id_idx",
-    ).on(columns.cargosID),
-    payload_locked_documents_rels_eventos_id_idx: index(
-      "payload_locked_documents_rels_eventos_id_idx",
-    ).on(columns.eventosID),
-    payload_locked_documents_rels_miembros_id_idx: index(
-      "payload_locked_documents_rels_miembros_id_idx",
-    ).on(columns.miembrosID),
-    payload_locked_documents_rels_proyectos_id_idx: index(
-      "payload_locked_documents_rels_proyectos_id_idx",
-    ).on(columns.proyectosID),
-    payload_locked_documents_rels_project_roles_id_idx: index(
-      "payload_locked_documents_rels_project_roles_id_idx",
-    ).on(columns["project-rolesID"]),
-    payload_locked_documents_rels_redes_sociales_id_idx: index(
-      "payload_locked_documents_rels_redes_sociales_id_idx",
-    ).on(columns.redes_socialesID),
-    payload_locked_documents_rels_tecnologias_id_idx: index(
-      "payload_locked_documents_rels_tecnologias_id_idx",
-    ).on(columns.tecnologiasID),
-    parentFk: foreignKey({
+  (columns) => [
+    index("payload_locked_documents_rels_order_idx").on(columns.order),
+    index("payload_locked_documents_rels_parent_idx").on(columns.parent),
+    index("payload_locked_documents_rels_path_idx").on(columns.path),
+    index("payload_locked_documents_rels_miembros_id_idx").on(columns.miembrosID),
+    index("payload_locked_documents_rels_eventos_id_idx").on(columns.eventosID),
+    index("payload_locked_documents_rels_proyectos_id_idx").on(columns.proyectosID),
+    index("payload_locked_documents_rels_project_roles_id_idx").on(columns["project-rolesID"]),
+    index("payload_locked_documents_rels_redes_sociales_id_idx").on(columns.redes_socialesID),
+    index("payload_locked_documents_rels_tecnologias_id_idx").on(columns.tecnologiasID),
+    index("payload_locked_documents_rels_carreras_id_idx").on(columns.carrerasID),
+    index("payload_locked_documents_rels_cargos_id_idx").on(columns.cargosID),
+    index("payload_locked_documents_rels_media_id_idx").on(columns.mediaID),
+    index("payload_locked_documents_rels_resumes_id_idx").on(columns.resumesID),
+    index("payload_locked_documents_rels_users_id_idx").on(columns.usersID),
+    index("payload_locked_documents_rels_hitos_id_idx").on(columns.hitosID),
+    foreignKey({
       columns: [columns["parent"]],
       foreignColumns: [payload_locked_documents.id],
       name: "payload_locked_documents_rels_parent_fk",
     }).onDelete("cascade"),
-    usersIdFk: foreignKey({
-      columns: [columns["usersID"]],
-      foreignColumns: [users.id],
-      name: "payload_locked_documents_rels_users_fk",
-    }).onDelete("cascade"),
-    mediaIdFk: foreignKey({
-      columns: [columns["mediaID"]],
-      foreignColumns: [media.id],
-      name: "payload_locked_documents_rels_media_fk",
-    }).onDelete("cascade"),
-    cargosIdFk: foreignKey({
-      columns: [columns["cargosID"]],
-      foreignColumns: [cargos.id],
-      name: "payload_locked_documents_rels_cargos_fk",
-    }).onDelete("cascade"),
-    eventosIdFk: foreignKey({
-      columns: [columns["eventosID"]],
-      foreignColumns: [eventos.id],
-      name: "payload_locked_documents_rels_eventos_fk",
-    }).onDelete("cascade"),
-    miembrosIdFk: foreignKey({
+    foreignKey({
       columns: [columns["miembrosID"]],
       foreignColumns: [miembros.id],
       name: "payload_locked_documents_rels_miembros_fk",
     }).onDelete("cascade"),
-    proyectosIdFk: foreignKey({
+    foreignKey({
+      columns: [columns["eventosID"]],
+      foreignColumns: [eventos.id],
+      name: "payload_locked_documents_rels_eventos_fk",
+    }).onDelete("cascade"),
+    foreignKey({
       columns: [columns["proyectosID"]],
       foreignColumns: [proyectos.id],
       name: "payload_locked_documents_rels_proyectos_fk",
     }).onDelete("cascade"),
-    "project-rolesIdFk": foreignKey({
+    foreignKey({
       columns: [columns["project-rolesID"]],
       foreignColumns: [project_roles.id],
       name: "payload_locked_documents_rels_project_roles_fk",
     }).onDelete("cascade"),
-    redes_socialesIdFk: foreignKey({
+    foreignKey({
       columns: [columns["redes_socialesID"]],
       foreignColumns: [redes_sociales.id],
       name: "payload_locked_documents_rels_redes_sociales_fk",
     }).onDelete("cascade"),
-    tecnologiasIdFk: foreignKey({
+    foreignKey({
       columns: [columns["tecnologiasID"]],
       foreignColumns: [tecnologias.id],
       name: "payload_locked_documents_rels_tecnologias_fk",
     }).onDelete("cascade"),
-  }),
+    foreignKey({
+      columns: [columns["carrerasID"]],
+      foreignColumns: [carreras.id],
+      name: "payload_locked_documents_rels_carreras_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [columns["cargosID"]],
+      foreignColumns: [cargos.id],
+      name: "payload_locked_documents_rels_cargos_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [columns["mediaID"]],
+      foreignColumns: [media.id],
+      name: "payload_locked_documents_rels_media_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [columns["resumesID"]],
+      foreignColumns: [resumes.id],
+      name: "payload_locked_documents_rels_resumes_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [columns["usersID"]],
+      foreignColumns: [users.id],
+      name: "payload_locked_documents_rels_users_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [columns["hitosID"]],
+      foreignColumns: [hitos.id],
+      name: "payload_locked_documents_rels_hitos_fk",
+    }).onDelete("cascade"),
+  ],
 );
 
 export const payload_preferences = pgTable(
@@ -723,15 +992,11 @@ export const payload_preferences = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (columns) => ({
-    payload_preferences_key_idx: index("payload_preferences_key_idx").on(columns.key),
-    payload_preferences_updated_at_idx: index("payload_preferences_updated_at_idx").on(
-      columns.updatedAt,
-    ),
-    payload_preferences_created_at_idx: index("payload_preferences_created_at_idx").on(
-      columns.createdAt,
-    ),
-  }),
+  (columns) => [
+    index("payload_preferences_key_idx").on(columns.key),
+    index("payload_preferences_updated_at_idx").on(columns.updatedAt),
+    index("payload_preferences_created_at_idx").on(columns.createdAt),
+  ],
 );
 
 export const payload_preferences_rels = pgTable(
@@ -743,24 +1008,22 @@ export const payload_preferences_rels = pgTable(
     path: varchar("path").notNull(),
     usersID: integer("users_id"),
   },
-  (columns) => ({
-    order: index("payload_preferences_rels_order_idx").on(columns.order),
-    parentIdx: index("payload_preferences_rels_parent_idx").on(columns.parent),
-    pathIdx: index("payload_preferences_rels_path_idx").on(columns.path),
-    payload_preferences_rels_users_id_idx: index("payload_preferences_rels_users_id_idx").on(
-      columns.usersID,
-    ),
-    parentFk: foreignKey({
+  (columns) => [
+    index("payload_preferences_rels_order_idx").on(columns.order),
+    index("payload_preferences_rels_parent_idx").on(columns.parent),
+    index("payload_preferences_rels_path_idx").on(columns.path),
+    index("payload_preferences_rels_users_id_idx").on(columns.usersID),
+    foreignKey({
       columns: [columns["parent"]],
       foreignColumns: [payload_preferences.id],
       name: "payload_preferences_rels_parent_fk",
     }).onDelete("cascade"),
-    usersIdFk: foreignKey({
+    foreignKey({
       columns: [columns["usersID"]],
       foreignColumns: [users.id],
       name: "payload_preferences_rels_users_fk",
     }).onDelete("cascade"),
-  }),
+  ],
 );
 
 export const payload_migrations = pgTable(
@@ -768,7 +1031,7 @@ export const payload_migrations = pgTable(
   {
     id: serial("id").primaryKey(),
     name: varchar("name"),
-    batch: numeric("batch"),
+    batch: numeric("batch", { mode: "number" }),
     updatedAt: timestamp("updated_at", { mode: "string", withTimezone: true, precision: 3 })
       .defaultNow()
       .notNull(),
@@ -776,19 +1039,189 @@ export const payload_migrations = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (columns) => ({
-    payload_migrations_updated_at_idx: index("payload_migrations_updated_at_idx").on(
-      columns.updatedAt,
-    ),
-    payload_migrations_created_at_idx: index("payload_migrations_created_at_idx").on(
-      columns.createdAt,
-    ),
-  }),
+  (columns) => [
+    index("payload_migrations_updated_at_idx").on(columns.updatedAt),
+    index("payload_migrations_created_at_idx").on(columns.createdAt),
+  ],
 );
 
-export const relations_users = relations(users, () => ({}));
-export const relations_media = relations(media, () => ({}));
-export const relations_cargos = relations(cargos, () => ({}));
+export const equipo_creativo_fotos = pgTable(
+  "equipo_creativo_fotos",
+  {
+    _order: integer("_order").notNull(),
+    _parentID: integer("_parent_id").notNull(),
+    id: varchar("id").primaryKey(),
+    imagen: integer("imagen_id")
+      .notNull()
+      .references(() => media.id, {
+        onDelete: "set null",
+      }),
+  },
+  (columns) => [
+    index("equipo_creativo_fotos_order_idx").on(columns._order),
+    index("equipo_creativo_fotos_parent_id_idx").on(columns._parentID),
+    index("equipo_creativo_fotos_imagen_idx").on(columns.imagen),
+    foreignKey({
+      columns: [columns["_parentID"]],
+      foreignColumns: [equipo_creativo.id],
+      name: "equipo_creativo_fotos_parent_id_fk",
+    }).onDelete("cascade"),
+  ],
+);
+
+export const equipo_creativo_integrantes = pgTable(
+  "equipo_creativo_integrantes",
+  {
+    _order: integer("_order").notNull(),
+    _parentID: integer("_parent_id").notNull(),
+    id: varchar("id").primaryKey(),
+    miembro: integer("miembro_id")
+      .notNull()
+      .references(() => miembros.id, {
+        onDelete: "set null",
+      }),
+    puesto: varchar("puesto").notNull(),
+    foto: integer("foto_id").references(() => media.id, {
+      onDelete: "set null",
+    }),
+    color: enum_equipo_creativo_integrantes_color("color").default("default"),
+    encuadre_zoom: numeric("encuadre_zoom", { mode: "number" }),
+    encuadre_x: numeric("encuadre_x", { mode: "number" }),
+    encuadre_y: numeric("encuadre_y", { mode: "number" }),
+  },
+  (columns) => [
+    index("equipo_creativo_integrantes_order_idx").on(columns._order),
+    index("equipo_creativo_integrantes_parent_id_idx").on(columns._parentID),
+    index("equipo_creativo_integrantes_miembro_idx").on(columns.miembro),
+    index("equipo_creativo_integrantes_foto_idx").on(columns.foto),
+    foreignKey({
+      columns: [columns["_parentID"]],
+      foreignColumns: [equipo_creativo.id],
+      name: "equipo_creativo_integrantes_parent_id_fk",
+    }).onDelete("cascade"),
+  ],
+);
+
+export const equipo_creativo = pgTable("equipo_creativo", {
+  id: serial("id").primaryKey(),
+  updatedAt: timestamp("updated_at", { mode: "string", withTimezone: true, precision: 3 }),
+  createdAt: timestamp("created_at", { mode: "string", withTimezone: true, precision: 3 }),
+});
+
+export const equipo_creativo_texts = pgTable(
+  "equipo_creativo_texts",
+  {
+    id: serial("id").primaryKey(),
+    order: integer("order").notNull(),
+    parent: integer("parent_id").notNull(),
+    path: varchar("path").notNull(),
+    text: varchar("text"),
+  },
+  (columns) => [
+    index("equipo_creativo_texts_order_parent").on(columns.order, columns.parent),
+    foreignKey({
+      columns: [columns["parent"]],
+      foreignColumns: [equipo_creativo.id],
+      name: "equipo_creativo_texts_parent_fk",
+    }).onDelete("cascade"),
+  ],
+);
+
+export const relations_miembros_redes = relations(miembros_redes, ({ one }) => ({
+  _parentID: one(miembros, {
+    fields: [miembros_redes._parentID],
+    references: [miembros.id],
+    relationName: "redes",
+  }),
+  red: one(redes_sociales, {
+    fields: [miembros_redes.red],
+    references: [redes_sociales.id],
+    relationName: "red",
+  }),
+}));
+export const relations_miembros_fotos_secundarias = relations(
+  miembros_fotos_secundarias,
+  ({ one }) => ({
+    _parentID: one(miembros, {
+      fields: [miembros_fotos_secundarias._parentID],
+      references: [miembros.id],
+      relationName: "fotos-secundarias",
+    }),
+    imagen: one(media, {
+      fields: [miembros_fotos_secundarias.imagen],
+      references: [media.id],
+      relationName: "imagen",
+    }),
+  }),
+);
+export const relations_miembros_trayectoria = relations(miembros_trayectoria, ({ one }) => ({
+  _parentID: one(miembros, {
+    fields: [miembros_trayectoria._parentID],
+    references: [miembros.id],
+    relationName: "trayectoria",
+  }),
+  cargo: one(cargos, {
+    fields: [miembros_trayectoria.cargo],
+    references: [cargos.id],
+    relationName: "cargo",
+  }),
+}));
+export const relations_miembros_intereses = relations(miembros_intereses, ({ one }) => ({
+  _parentID: one(miembros, {
+    fields: [miembros_intereses._parentID],
+    references: [miembros.id],
+    relationName: "intereses",
+  }),
+}));
+export const relations_miembros_rels = relations(miembros_rels, ({ one }) => ({
+  parent: one(miembros, {
+    fields: [miembros_rels.parent],
+    references: [miembros.id],
+    relationName: "_rels",
+  }),
+  tecnologiasID: one(tecnologias, {
+    fields: [miembros_rels.tecnologiasID],
+    references: [tecnologias.id],
+    relationName: "tecnologias",
+  }),
+}));
+export const relations_miembros = relations(miembros, ({ one, many }) => ({
+  resume: one(resumes, {
+    fields: [miembros.resume],
+    references: [resumes.id],
+    relationName: "resume",
+  }),
+  redes: many(miembros_redes, {
+    relationName: "redes",
+  }),
+  foto: one(media, {
+    fields: [miembros.foto],
+    references: [media.id],
+    relationName: "foto",
+  }),
+  "fotos-secundarias": many(miembros_fotos_secundarias, {
+    relationName: "fotos-secundarias",
+  }),
+  trayectoria: many(miembros_trayectoria, {
+    relationName: "trayectoria",
+  }),
+  cargo: one(cargos, {
+    fields: [miembros.cargo],
+    references: [cargos.id],
+    relationName: "cargo",
+  }),
+  carrera: one(carreras, {
+    fields: [miembros.carrera],
+    references: [carreras.id],
+    relationName: "carrera",
+  }),
+  intereses: many(miembros_intereses, {
+    relationName: "intereses",
+  }),
+  _rels: many(miembros_rels, {
+    relationName: "_rels",
+  }),
+}));
 export const relations_eventos_fechas_horas = relations(eventos_fechas_horas, ({ one }) => ({
   _parentID: one(eventos, {
     fields: [eventos_fechas_horas._parentID],
@@ -874,68 +1307,39 @@ export const relations_eventos = relations(eventos, ({ one, many }) => ({
     relationName: "_rels",
   }),
 }));
-export const relations_miembros_redes = relations(miembros_redes, ({ one }) => ({
-  _parentID: one(miembros, {
-    fields: [miembros_redes._parentID],
-    references: [miembros.id],
-    relationName: "redes",
-  }),
-  red: one(redes_sociales, {
-    fields: [miembros_redes.red],
-    references: [redes_sociales.id],
-    relationName: "red",
-  }),
-}));
-export const relations_miembros_fotos_secundarias = relations(
-  miembros_fotos_secundarias,
+export const relations_proyectos_participantes_roles = relations(
+  proyectos_participantes_roles,
   ({ one }) => ({
-    _parentID: one(miembros, {
-      fields: [miembros_fotos_secundarias._parentID],
-      references: [miembros.id],
-      relationName: "fotos-secundarias",
+    _parentID: one(proyectos_participantes, {
+      fields: [proyectos_participantes_roles._parentID],
+      references: [proyectos_participantes.id],
+      relationName: "roles",
     }),
-    imagen: one(media, {
-      fields: [miembros_fotos_secundarias.imagen],
-      references: [media.id],
-      relationName: "imagen",
+    rol: one(project_roles, {
+      fields: [proyectos_participantes_roles.rol],
+      references: [project_roles.id],
+      relationName: "rol",
     }),
   }),
 );
-export const relations_miembros = relations(miembros, ({ one, many }) => ({
-  redes: many(miembros_redes, {
-    relationName: "redes",
+export const relations_proyectos_participantes = relations(
+  proyectos_participantes,
+  ({ one, many }) => ({
+    _parentID: one(proyectos, {
+      fields: [proyectos_participantes._parentID],
+      references: [proyectos.id],
+      relationName: "participantes",
+    }),
+    miembro: one(miembros, {
+      fields: [proyectos_participantes.miembro],
+      references: [miembros.id],
+      relationName: "miembro",
+    }),
+    roles: many(proyectos_participantes_roles, {
+      relationName: "roles",
+    }),
   }),
-  foto: one(media, {
-    fields: [miembros.foto],
-    references: [media.id],
-    relationName: "foto",
-  }),
-  "fotos-secundarias": many(miembros_fotos_secundarias, {
-    relationName: "fotos-secundarias",
-  }),
-  cargo: one(cargos, {
-    fields: [miembros.cargo],
-    references: [cargos.id],
-    relationName: "cargo",
-  }),
-}));
-export const relations_proyectos_participantes = relations(proyectos_participantes, ({ one }) => ({
-  _parentID: one(proyectos, {
-    fields: [proyectos_participantes._parentID],
-    references: [proyectos.id],
-    relationName: "participantes",
-  }),
-  miembro: one(miembros, {
-    fields: [proyectos_participantes.miembro],
-    references: [miembros.id],
-    relationName: "miembro",
-  }),
-  rol: one(project_roles, {
-    fields: [proyectos_participantes.rol],
-    references: [project_roles.id],
-    relationName: "rol",
-  }),
-}));
+);
 export const relations_proyectos_imagenes_secundarias = relations(
   proyectos_imagenes_secundarias,
   ({ one }) => ({
@@ -963,9 +1367,21 @@ export const relations_proyectos_tecnologias = relations(proyectos_tecnologias, 
     relationName: "tecnologia",
   }),
 }));
+export const relations_proyectos_links = relations(proyectos_links, ({ one }) => ({
+  _parentID: one(proyectos, {
+    fields: [proyectos_links._parentID],
+    references: [proyectos.id],
+    relationName: "links",
+  }),
+}));
 export const relations_proyectos = relations(proyectos, ({ one, many }) => ({
   participantes: many(proyectos_participantes, {
     relationName: "participantes",
+  }),
+  logo: one(media, {
+    fields: [proyectos.logo],
+    references: [media.id],
+    relationName: "logo",
   }),
   imagen_principal: one(media, {
     fields: [proyectos.imagen_principal],
@@ -977,6 +1393,9 @@ export const relations_proyectos = relations(proyectos, ({ one, many }) => ({
   }),
   tecnologias: many(proyectos_tecnologias, {
     relationName: "tecnologias",
+  }),
+  links: many(proyectos_links, {
+    relationName: "links",
   }),
 }));
 export const relations_project_roles = relations(project_roles, () => ({}));
@@ -1004,6 +1423,30 @@ export const relations_tecnologias = relations(tecnologias, ({ one }) => ({
     relationName: "logo_monocromatico",
   }),
 }));
+export const relations_carreras = relations(carreras, () => ({}));
+export const relations_cargos = relations(cargos, () => ({}));
+export const relations_media = relations(media, () => ({}));
+export const relations_resumes = relations(resumes, () => ({}));
+export const relations_users_sessions = relations(users_sessions, ({ one }) => ({
+  _parentID: one(users, {
+    fields: [users_sessions._parentID],
+    references: [users.id],
+    relationName: "sessions",
+  }),
+}));
+export const relations_users = relations(users, ({ many }) => ({
+  sessions: many(users_sessions, {
+    relationName: "sessions",
+  }),
+}));
+export const relations_hitos = relations(hitos, ({ one }) => ({
+  imagen: one(media, {
+    fields: [hitos.imagen],
+    references: [media.id],
+    relationName: "imagen",
+  }),
+}));
+export const relations_payload_kv = relations(payload_kv, () => ({}));
 export const relations_payload_locked_documents_rels = relations(
   payload_locked_documents_rels,
   ({ one }) => ({
@@ -1012,30 +1455,15 @@ export const relations_payload_locked_documents_rels = relations(
       references: [payload_locked_documents.id],
       relationName: "_rels",
     }),
-    usersID: one(users, {
-      fields: [payload_locked_documents_rels.usersID],
-      references: [users.id],
-      relationName: "users",
-    }),
-    mediaID: one(media, {
-      fields: [payload_locked_documents_rels.mediaID],
-      references: [media.id],
-      relationName: "media",
-    }),
-    cargosID: one(cargos, {
-      fields: [payload_locked_documents_rels.cargosID],
-      references: [cargos.id],
-      relationName: "cargos",
+    miembrosID: one(miembros, {
+      fields: [payload_locked_documents_rels.miembrosID],
+      references: [miembros.id],
+      relationName: "miembros",
     }),
     eventosID: one(eventos, {
       fields: [payload_locked_documents_rels.eventosID],
       references: [eventos.id],
       relationName: "eventos",
-    }),
-    miembrosID: one(miembros, {
-      fields: [payload_locked_documents_rels.miembrosID],
-      references: [miembros.id],
-      relationName: "miembros",
     }),
     proyectosID: one(proyectos, {
       fields: [payload_locked_documents_rels.proyectosID],
@@ -1056,6 +1484,36 @@ export const relations_payload_locked_documents_rels = relations(
       fields: [payload_locked_documents_rels.tecnologiasID],
       references: [tecnologias.id],
       relationName: "tecnologias",
+    }),
+    carrerasID: one(carreras, {
+      fields: [payload_locked_documents_rels.carrerasID],
+      references: [carreras.id],
+      relationName: "carreras",
+    }),
+    cargosID: one(cargos, {
+      fields: [payload_locked_documents_rels.cargosID],
+      references: [cargos.id],
+      relationName: "cargos",
+    }),
+    mediaID: one(media, {
+      fields: [payload_locked_documents_rels.mediaID],
+      references: [media.id],
+      relationName: "media",
+    }),
+    resumesID: one(resumes, {
+      fields: [payload_locked_documents_rels.resumesID],
+      references: [resumes.id],
+      relationName: "resumes",
+    }),
+    usersID: one(users, {
+      fields: [payload_locked_documents_rels.usersID],
+      references: [users.id],
+      relationName: "users",
+    }),
+    hitosID: one(hitos, {
+      fields: [payload_locked_documents_rels.hitosID],
+      references: [hitos.id],
+      relationName: "hitos",
     }),
   }),
 );
@@ -1088,13 +1546,70 @@ export const relations_payload_preferences = relations(payload_preferences, ({ m
   }),
 }));
 export const relations_payload_migrations = relations(payload_migrations, () => ({}));
+export const relations_equipo_creativo_fotos = relations(equipo_creativo_fotos, ({ one }) => ({
+  _parentID: one(equipo_creativo, {
+    fields: [equipo_creativo_fotos._parentID],
+    references: [equipo_creativo.id],
+    relationName: "fotos",
+  }),
+  imagen: one(media, {
+    fields: [equipo_creativo_fotos.imagen],
+    references: [media.id],
+    relationName: "imagen",
+  }),
+}));
+export const relations_equipo_creativo_integrantes = relations(
+  equipo_creativo_integrantes,
+  ({ one }) => ({
+    _parentID: one(equipo_creativo, {
+      fields: [equipo_creativo_integrantes._parentID],
+      references: [equipo_creativo.id],
+      relationName: "integrantes",
+    }),
+    miembro: one(miembros, {
+      fields: [equipo_creativo_integrantes.miembro],
+      references: [miembros.id],
+      relationName: "miembro",
+    }),
+    foto: one(media, {
+      fields: [equipo_creativo_integrantes.foto],
+      references: [media.id],
+      relationName: "foto",
+    }),
+  }),
+);
+export const relations_equipo_creativo_texts = relations(equipo_creativo_texts, ({ one }) => ({
+  parent: one(equipo_creativo, {
+    fields: [equipo_creativo_texts.parent],
+    references: [equipo_creativo.id],
+    relationName: "_texts",
+  }),
+}));
+export const relations_equipo_creativo = relations(equipo_creativo, ({ many }) => ({
+  fotos: many(equipo_creativo_fotos, {
+    relationName: "fotos",
+  }),
+  integrantes: many(equipo_creativo_integrantes, {
+    relationName: "integrantes",
+  }),
+  _texts: many(equipo_creativo_texts, {
+    relationName: "_texts",
+  }),
+}));
 
 type DatabaseSchema = {
+  enum_miembros_estado: typeof enum_miembros_estado;
+  enum_proyectos_links_type: typeof enum_proyectos_links_type;
   enum_proyectos_tipo_sistema: typeof enum_proyectos_tipo_sistema;
   enum_proyectos_estado: typeof enum_proyectos_estado;
-  users: typeof users;
-  media: typeof media;
-  cargos: typeof cargos;
+  enum_hitos_tipo: typeof enum_hitos_tipo;
+  enum_equipo_creativo_integrantes_color: typeof enum_equipo_creativo_integrantes_color;
+  miembros_redes: typeof miembros_redes;
+  miembros_fotos_secundarias: typeof miembros_fotos_secundarias;
+  miembros_trayectoria: typeof miembros_trayectoria;
+  miembros_intereses: typeof miembros_intereses;
+  miembros: typeof miembros;
+  miembros_rels: typeof miembros_rels;
   eventos_fechas_horas: typeof eventos_fechas_horas;
   eventos_imagenes_secundarias: typeof eventos_imagenes_secundarias;
   eventos_asistentes: typeof eventos_asistentes;
@@ -1102,24 +1617,38 @@ type DatabaseSchema = {
   eventos_publicaciones: typeof eventos_publicaciones;
   eventos: typeof eventos;
   eventos_rels: typeof eventos_rels;
-  miembros_redes: typeof miembros_redes;
-  miembros_fotos_secundarias: typeof miembros_fotos_secundarias;
-  miembros: typeof miembros;
+  proyectos_participantes_roles: typeof proyectos_participantes_roles;
   proyectos_participantes: typeof proyectos_participantes;
   proyectos_imagenes_secundarias: typeof proyectos_imagenes_secundarias;
   proyectos_tecnologias: typeof proyectos_tecnologias;
+  proyectos_links: typeof proyectos_links;
   proyectos: typeof proyectos;
   project_roles: typeof project_roles;
   redes_sociales: typeof redes_sociales;
   tecnologias: typeof tecnologias;
+  carreras: typeof carreras;
+  cargos: typeof cargos;
+  media: typeof media;
+  resumes: typeof resumes;
+  users_sessions: typeof users_sessions;
+  users: typeof users;
+  hitos: typeof hitos;
+  payload_kv: typeof payload_kv;
   payload_locked_documents: typeof payload_locked_documents;
   payload_locked_documents_rels: typeof payload_locked_documents_rels;
   payload_preferences: typeof payload_preferences;
   payload_preferences_rels: typeof payload_preferences_rels;
   payload_migrations: typeof payload_migrations;
-  relations_users: typeof relations_users;
-  relations_media: typeof relations_media;
-  relations_cargos: typeof relations_cargos;
+  equipo_creativo_fotos: typeof equipo_creativo_fotos;
+  equipo_creativo_integrantes: typeof equipo_creativo_integrantes;
+  equipo_creativo: typeof equipo_creativo;
+  equipo_creativo_texts: typeof equipo_creativo_texts;
+  relations_miembros_redes: typeof relations_miembros_redes;
+  relations_miembros_fotos_secundarias: typeof relations_miembros_fotos_secundarias;
+  relations_miembros_trayectoria: typeof relations_miembros_trayectoria;
+  relations_miembros_intereses: typeof relations_miembros_intereses;
+  relations_miembros_rels: typeof relations_miembros_rels;
+  relations_miembros: typeof relations_miembros;
   relations_eventos_fechas_horas: typeof relations_eventos_fechas_horas;
   relations_eventos_imagenes_secundarias: typeof relations_eventos_imagenes_secundarias;
   relations_eventos_asistentes: typeof relations_eventos_asistentes;
@@ -1127,21 +1656,32 @@ type DatabaseSchema = {
   relations_eventos_publicaciones: typeof relations_eventos_publicaciones;
   relations_eventos_rels: typeof relations_eventos_rels;
   relations_eventos: typeof relations_eventos;
-  relations_miembros_redes: typeof relations_miembros_redes;
-  relations_miembros_fotos_secundarias: typeof relations_miembros_fotos_secundarias;
-  relations_miembros: typeof relations_miembros;
+  relations_proyectos_participantes_roles: typeof relations_proyectos_participantes_roles;
   relations_proyectos_participantes: typeof relations_proyectos_participantes;
   relations_proyectos_imagenes_secundarias: typeof relations_proyectos_imagenes_secundarias;
   relations_proyectos_tecnologias: typeof relations_proyectos_tecnologias;
+  relations_proyectos_links: typeof relations_proyectos_links;
   relations_proyectos: typeof relations_proyectos;
   relations_project_roles: typeof relations_project_roles;
   relations_redes_sociales: typeof relations_redes_sociales;
   relations_tecnologias: typeof relations_tecnologias;
+  relations_carreras: typeof relations_carreras;
+  relations_cargos: typeof relations_cargos;
+  relations_media: typeof relations_media;
+  relations_resumes: typeof relations_resumes;
+  relations_users_sessions: typeof relations_users_sessions;
+  relations_users: typeof relations_users;
+  relations_hitos: typeof relations_hitos;
+  relations_payload_kv: typeof relations_payload_kv;
   relations_payload_locked_documents_rels: typeof relations_payload_locked_documents_rels;
   relations_payload_locked_documents: typeof relations_payload_locked_documents;
   relations_payload_preferences_rels: typeof relations_payload_preferences_rels;
   relations_payload_preferences: typeof relations_payload_preferences;
   relations_payload_migrations: typeof relations_payload_migrations;
+  relations_equipo_creativo_fotos: typeof relations_equipo_creativo_fotos;
+  relations_equipo_creativo_integrantes: typeof relations_equipo_creativo_integrantes;
+  relations_equipo_creativo_texts: typeof relations_equipo_creativo_texts;
+  relations_equipo_creativo: typeof relations_equipo_creativo;
 };
 
 declare module "@payloadcms/db-postgres" {
