@@ -210,6 +210,24 @@ export interface Miembro {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Cargos que ha tenido el miembro, uno por periodo. Los periodos no pueden traslaparse, pero uno puede empezar el mismo mes en que termina el anterior.
+   */
+  trayectoria: {
+    cargo: number | Cargo;
+    /**
+     * Mes en que empezó en el cargo. Solo el periodo más antiguo puede quedar sin fecha de inicio, si no se sabe.
+     */
+    fecha_inicio?: string | null;
+    /**
+     * Mes en que dejó el cargo. Déjalo vacío si es su cargo actual.
+     */
+    fecha_fin?: string | null;
+    id?: string | null;
+  }[];
+  /**
+   * Se llena solo al guardar, con el cargo actual de la trayectoria o, si no hay uno actual, con el más reciente.
+   */
   cargo: number | Cargo;
   carrera?: (number | null) | Carrera;
   proyectos?: {
@@ -346,6 +364,10 @@ export interface Cargo {
     };
     [k: string]: unknown;
   };
+  /**
+   * Marca los cargos que el sitio web destaca como liderazgo.
+   */
+  es_liderazgo?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -777,6 +799,14 @@ export interface MiembrosSelect<T extends boolean = true> {
         imagen?: T;
         id?: T;
       };
+  trayectoria?:
+    | T
+    | {
+        cargo?: T;
+        fecha_inicio?: T;
+        fecha_fin?: T;
+        id?: T;
+      };
   cargo?: T;
   carrera?: T;
   proyectos?: T;
@@ -952,6 +982,7 @@ export interface CarrerasSelect<T extends boolean = true> {
 export interface CargosSelect<T extends boolean = true> {
   nombre?: T;
   descripcion?: T;
+  es_liderazgo?: T;
   updatedAt?: T;
   createdAt?: T;
 }

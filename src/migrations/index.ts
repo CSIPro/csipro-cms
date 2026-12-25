@@ -13,6 +13,7 @@ import * as migration_20260108_074538_project_links from './20260108_074538_proj
 import * as migration_20260108_080338_project_link_label from './20260108_080338_project_link_label';
 import * as migration_20261213_191444_hitos from './20261213_191444_hitos';
 import * as migration_20261214_031052_equipo_creativo from './20261214_031052_equipo_creativo';
+import * as migration_20261225_042416_trayectoria from './20261225_042416_trayectoria';
 
 export const migrations = [
   {
@@ -88,6 +89,11 @@ export const migrations = [
   {
     up: migration_20261214_031052_equipo_creativo.up,
     down: migration_20261214_031052_equipo_creativo.down,
-    name: '20261214_031052_equipo_creativo'
+    name: '20261214_031052_equipo_creativo',
+  },
+  {
+    up: migration_20261225_042416_trayectoria.up,
+    down: migration_20261225_042416_trayectoria.down,
+    name: '20261225_042416_trayectoria'
   },
 ];

@@ -213,3 +213,31 @@ export const revalidateMediaRelationsCache: CollectionAfterChangeHook = async ({
 
   await triggerRevalidation([...paths], req);
 };
+
+// The site shows a cargo's name and whether it is leadership on the pages of
+// the members who have or had it.
+export const revalidateCargoMembersCache: CollectionAfterChangeHook = async ({
+  doc,
+  operation,
+  req,
+}) => {
+  // No member can have a cargo that was just created.
+  if (operation === "create") return;
+
+  const { docs: miembros } = await req.payload.find({
+    collection: "miembros",
+    // `cargo` always comes from one of these periods.
+    where: { "trayectoria.cargo": { equals: doc.id } },
+    depth: 0,
+    pagination: false,
+    select: { slug: true },
+    req,
+  });
+  if (miembros.length === 0) return;
+
+  const { mainPath, itemPath } = frontendPaths.miembros;
+  await triggerRevalidation(
+    [mainPath, "/", "/creative-team", ...miembros.map(({ slug }) => `${itemPath}/${slug}`)],
+    req,
+  );
+};
